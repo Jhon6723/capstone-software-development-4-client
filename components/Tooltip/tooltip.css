@@ -1,0 +1,663 @@
+/* Reset and Base Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    line-height: 1.6;
+    color: #333;
+    background-color: #f8fafc;
+    padding: 20px;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    padding: 40px;
+}
+
+h1 {
+    text-align: center;
+    color: #1f2937;
+    margin-bottom: 10px;
+    font-size: 2.5rem;
+    font-weight: 700;
+}
+
+h2 {
+    color: #374151;
+    margin-bottom: 20px;
+    font-size: 1.5rem;
+    font-weight: 600;
+    border-bottom: 2px solid #e5e7eb;
+    padding-bottom: 10px;
+}
+
+p {
+    text-align: center;
+    color: #6b7280;
+    margin-bottom: 40px;
+    font-size: 1.1rem;
+}
+
+/* Demo Sections */
+.demo-section {
+    margin-bottom: 50px;
+    padding: 30px;
+    background: #f9fafb;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+}
+
+.tooltip-examples {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    min-height: 80px;
+}
+
+/* Button Styles */
+.btn {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    outline: none;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn:focus {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+}
+
+.btn-primary {
+    background-color: #3b82f6;
+    color: white;
+}
+
+.btn-primary:hover {
+    background-color: #2563eb;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+.btn-secondary {
+    background-color: #6b7280;
+    color: white;
+}
+
+.btn-secondary:hover {
+    background-color: #4b5563;
+    transform: translateY(-1px);
+}
+
+.btn-success {
+    background-color: #10b981;
+    color: white;
+}
+
+.btn-success:hover {
+    background-color: #059669;
+    transform: translateY(-1px);
+}
+
+.btn-warning {
+    background-color: #f59e0b;
+    color: white;
+}
+
+.btn-warning:hover {
+    background-color: #d97706;
+    transform: translateY(-1px);
+}
+
+.btn-info {
+    background-color: #06b6d4;
+    color: white;
+}
+
+.btn-info:hover {
+    background-color: #0891b2;
+    transform: translateY(-1px);
+}
+
+.btn-dark {
+    background-color: #1f2937;
+    color: white;
+}
+
+.btn-dark:hover {
+    background-color: #111827;
+    transform: translateY(-1px);
+}
+
+.btn-outline {
+    background-color: transparent;
+    color: #374151;
+    border: 2px solid #d1d5db;
+}
+
+.btn-outline:hover {
+    background-color: #f9fafb;
+    border-color: #9ca3af;
+}
+
+.btn-edge {
+    position: absolute;
+    min-width: 140px;
+}
+
+/* Icon Elements */
+.info-icon,
+.warning-icon,
+.success-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    font-size: 18px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin: 0 10px;
+}
+
+.info-icon {
+    background-color: #dbeafe;
+    color: #1d4ed8;
+}
+
+.info-icon:hover {
+    background-color: #bfdbfe;
+    transform: scale(1.1);
+}
+
+.warning-icon {
+    background-color: #fef3c7;
+    color: #d97706;
+}
+
+.warning-icon:hover {
+    background-color: #fde68a;
+    transform: scale(1.1);
+}
+
+.success-icon {
+    background-color: #d1fae5;
+    color: #059669;
+}
+
+.success-icon:hover {
+    background-color: #a7f3d0;
+    transform: scale(1.1);
+}
+
+.tooltip-trigger {
+    cursor: pointer;
+    color: #3b82f6;
+    font-weight: 500;
+    padding: 8px 12px;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+    display: inline-block;
+}
+
+.tooltip-trigger:hover {
+    background-color: #eff6ff;
+    color: #1d4ed8;
+}
+
+/* Form Styles */
+.demo-form {
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+.form-group {
+    margin-bottom: 20px;
+    position: relative;
+}
+
+label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 500;
+    color: #374151;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 14px;
+    transition: border-color 0.3s ease;
+    outline: none;
+}
+
+input:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.help-icon {
+    position: absolute;
+    right: -30px;
+    top: 32px;
+    width: 20px;
+    height: 20px;
+    background-color: #3b82f6;
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.help-icon:hover {
+    background-color: #2563eb;
+    transform: scale(1.1);
+}
+
+/* Card Component */
+.card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    max-width: 200px;
+}
+
+.card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    transform: translateY(-2px);
+}
+
+.card h3 {
+    margin-bottom: 10px;
+    color: #1f2937;
+}
+
+.card p {
+    color: #6b7280;
+    font-size: 14px;
+    margin: 0;
+    text-align: left;
+}
+
+/* Progress Bar */
+.progress-bar {
+    width: 200px;
+    height: 8px;
+    background-color: #e5e7eb;
+    border-radius: 4px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.progress-bar:hover {
+    transform: scaleY(1.2);
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6, #06b6d4);
+    transition: width 0.3s ease;
+}
+
+/* Avatar */
+.avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.avatar:hover {
+    transform: scale(1.1);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+/* Edge Container for Auto-positioning Demo */
+.edge-container {
+    position: relative;
+    height: 300px;
+    border: 2px dashed #d1d5db;
+    border-radius: 8px;
+    padding: 20px;
+}
+
+.top-left {
+    top: 20px;
+    left: 20px;
+}
+
+.top-right {
+    top: 20px;
+    right: 20px;
+}
+
+.bottom-left {
+    bottom: 20px;
+    left: 20px;
+}
+
+.bottom-right {
+    bottom: 20px;
+    right: 20px;
+}
+
+/* Tooltip Container */
+.tooltip-container {
+    position: absolute;
+    z-index: 10000;
+    pointer-events: none;
+}
+
+/* Tooltip Base Styles */
+.tooltip {
+    position: absolute;
+    background-color: #1f2937;
+    color: white;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    max-width: 250px;
+    word-wrap: break-word;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.8);
+    transition: all 0.2s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    pointer-events: none;
+    z-index: 10001;
+}
+
+.tooltip.show {
+    opacity: 1;
+    visibility: visible;
+    transform: scale(1);
+}
+
+/* Tooltip Arrow */
+.tooltip::before {
+    content: '';
+    position: absolute;
+    width: 0;
+    height: 0;
+    border: 6px solid transparent;
+}
+
+/* Top Tooltip */
+.tooltip.top {
+    margin-bottom: 12px;
+    transform-origin: bottom center;
+}
+
+.tooltip.top::before {
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border-top-color: #1f2937;
+}
+
+.tooltip.top.show {
+    transform: translateY(-8px) scale(1);
+}
+
+/* Right Tooltip */
+.tooltip.right {
+    margin-left: 12px;
+    transform-origin: left center;
+}
+
+.tooltip.right::before {
+    top: 50%;
+    right: 100%;
+    transform: translateY(-50%);
+    border-right-color: #1f2937;
+}
+
+.tooltip.right.show {
+    transform: translateX(8px) scale(1);
+}
+
+/* Bottom Tooltip */
+.tooltip.bottom {
+    margin-top: 12px;
+    transform-origin: top center;
+}
+
+.tooltip.bottom::before {
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border-bottom-color: #1f2937;
+}
+
+.tooltip.bottom.show {
+    transform: translateY(8px) scale(1);
+}
+
+/* Left Tooltip */
+.tooltip.left {
+    margin-right: 12px;
+    transform-origin: right center;
+}
+
+.tooltip.left::before {
+    top: 50%;
+    left: 100%;
+    transform: translateY(-50%);
+    border-left-color: #1f2937;
+}
+
+.tooltip.left.show {
+    transform: translateX(-8px) scale(1);
+}
+
+/* Tooltip Themes */
+.tooltip.theme-dark {
+    background-color: #111827;
+    color: #f9fafb;
+}
+
+.tooltip.theme-dark::before {
+    border-top-color: #111827;
+    border-right-color: #111827;
+    border-bottom-color: #111827;
+    border-left-color: #111827;
+}
+
+.tooltip.theme-info {
+    background-color: #3b82f6;
+    color: white;
+}
+
+.tooltip.theme-info::before {
+    border-top-color: #3b82f6;
+    border-right-color: #3b82f6;
+    border-bottom-color: #3b82f6;
+    border-left-color: #3b82f6;
+}
+
+.tooltip.theme-warning {
+    background-color: #f59e0b;
+    color: white;
+}
+
+.tooltip.theme-warning::before {
+    border-top-color: #f59e0b;
+    border-right-color: #f59e0b;
+    border-bottom-color: #f59e0b;
+    border-left-color: #f59e0b;
+}
+
+.tooltip.theme-success {
+    background-color: #10b981;
+    color: white;
+}
+
+.tooltip.theme-success::before {
+    border-top-color: #10b981;
+    border-right-color: #10b981;
+    border-bottom-color: #10b981;
+    border-left-color: #10b981;
+}
+
+.tooltip.theme-profile {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 12px 16px;
+}
+
+.tooltip.theme-profile::before {
+    border-top-color: #667eea;
+    border-right-color: #667eea;
+    border-bottom-color: #667eea;
+    border-left-color: #667eea;
+}
+
+/* Rich Content Styling */
+.tooltip strong {
+    font-weight: 600;
+}
+
+.tooltip em {
+    font-style: italic;
+}
+
+.tooltip br {
+    line-height: 1.6;
+}
+
+/* Animation Variants */
+.tooltip.fade {
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.tooltip.slide {
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.tooltip.bounce {
+    transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .container {
+        padding: 20px;
+    }
+
+    .tooltip-examples {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .btn {
+        width: 100%;
+        margin-bottom: 10px;
+    }
+
+    .tooltip {
+        max-width: 200px;
+        font-size: 12px;
+        padding: 6px 10px;
+    }
+
+    .edge-container {
+        height: 200px;
+    }
+
+    .btn-edge {
+        position: static;
+        margin: 5px;
+    }
+
+    .help-icon {
+        position: static;
+        margin-left: 10px;
+        margin-top: 5px;
+    }
+}
+
+@media (max-width: 480px) {
+    h1 {
+        font-size: 2rem;
+    }
+
+    h2 {
+        font-size: 1.3rem;
+    }
+
+    .demo-section {
+        padding: 20px;
+    }
+
+    .tooltip {
+        max-width: 150px;
+        font-size: 11px;
+    }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .tooltip,
+    .btn,
+    * {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}
+
+/* Focus indicators for keyboard navigation */
+.tooltip-trigger:focus,
+[data-tooltip]:focus,
+[data-tooltip-html]:focus {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+    .tooltip {
+        border: 1px solid;
+    }
+    
+    .btn {
+        border: 1px solid;
+    }
+}
