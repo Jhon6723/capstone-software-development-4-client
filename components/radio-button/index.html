@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radio Button Component</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <h1>Radio Button Component</h1>
+    <div id="app">
+        <input type="radio" id="opcion1" name="opciones" value="Opcion 1" onclick="mostrarSeleccion()">
+        <label for="opcion1">Opción 1</label>
+        
+        <input type="radio" id="opcion2" name="opciones" value="Opcion 2" onclick="mostrarSeleccion()">
+        <label for="opcion2">Opción 2</label>
+        
+        <input type="radio" id="opcion3" name="opciones" value="Opcion 3" onclick="mostrarSeleccion()">
+        <label for="opcion3">Opción 3</label>
+
+        <h3>Selected Option:</h3>
+        <p id="resultado"></p>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
