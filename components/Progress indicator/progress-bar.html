@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Progress Bar</title>
+    <link rel="stylesheet" href="progress-bar.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Progress Bar</h1>
+        <p class="subtitle">Watch the progress grow!</p>
+        
+        <div class="progress-container">
+            <div class="progress-text" id="progressText">
+                Progress: 0%
+            </div>
+            
+            <div class="progress-bar-outside">
+                <div class="progress-bar-inside" id="progressBar"></div>
+            </div>
+            
+            <div class="controls">
+                <button class="control-btn minus" onclick="changeProgress(-10)">
+                    -10%
+                </button>
+                <button class="control-btn plus" onclick="changeProgress(10)">
+                    +10%
+                </button>
+                <button class="control-btn reset" onclick="resetProgress()">
+                    Reset
+                </button>
+            </div>
+            
+            <div class="message" id="progressMessage">
+                Let's start! Click +10% to begin 
+            </div>
+        </div>
+    </div>
+
+    <script src="progress-bar.js"></script>
+</body>
+</html>

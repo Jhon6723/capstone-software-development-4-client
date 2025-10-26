@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Search Bar</title>
+    <link rel="stylesheet" href="search-bar.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Search Bar</h1>
+        <p class="subtitle">Type something to search...</p>
+        
+        <div class="search-box">
+            <input type="text" class="search-input" placeholder="Search for anything..." id="searchInput">
+            <button class="search-btn" onclick="searchNow()">Search</button>
+        </div>
+        
+        <div class="results" id="searchResults">
+            Results will appear here
+        </div>
+    </div>
+
+    <script src="search-bar.js"></script>
+</body>
+</html>
