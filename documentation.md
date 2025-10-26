@@ -43,13 +43,18 @@
 
 ## How to run
 
-#Execute these commands:
+Execute these commands:
 
--cd client
--npm install
--npm run dev
+ **Go to frontend folder :**
+- cd client
 
-# Open the browser with this url
+ **Install the dependencies**
+- npm install
+
+ **Start the dev server**
+- npm run dev
+
+**Open the browser with this url**
 
 http://localhost:5173
 
