@@ -25,27 +25,6 @@
   })
 </script>
 
-<div class="health-check">
-  <h1>Prueba de conexion con el backend</h1>
-  
-  <button on:click={checkHealth} disabled={loading}>
-    {loading ? 'Verificando...' : 'Verificar'}
-  </button>
-
-  {#if error}
-    <div class="error">
-      Error: {error}
-    </div>
-  {/if}
-
-  {#if healthData}
-    <div class="success">
-      <h2>Backend responde correctamente:</h2>
-      <pre>{JSON.stringify(healthData, null, 2)}</pre>
-    </div>
-  {/if}
-</div>
-
 <style>
   .health-check {
     padding: 2rem;
