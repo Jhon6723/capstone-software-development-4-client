@@ -2,6 +2,7 @@
   import Header from '../components/Header.svelte';
   import Hero from '../components/Hero.svelte';
   import ProductGrid from '../components/ProductGrid.svelte'; 
+  import Footer from '../components/Footer.svelte';
 </script>
 
 <!-- Fixed and responsive header -->
@@ -23,6 +24,4 @@
 </main>
 
 <!-- Footer -->
-<footer class="bg-[#7A3E1C] text-center py-6 text-sm text-[#E8C49A]">
-  © 2025 WasiQhatu. All rights reserved.
-</footer>
+<Footer />
