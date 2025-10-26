@@ -1,5 +1,12 @@
 ## Documentation Landing Page
 
+
+## Members of the team
+
+- Oscar Ramos
+- Ximena Baron
+- Camilo Acevedo
+- Jhon Rivera
 # Desktop
 ![Screenshot_2025-10-26_164016](/uploads/3ac664ded1c02da0a3e7561fd641c059/Screenshot_2025-10-26_164016.png)
 
