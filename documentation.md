@@ -10,7 +10,7 @@
 # Desktop
 ![Screenshot_2025-10-26_164016](/uploads/3ac664ded1c02da0a3e7561fd641c059/Screenshot_2025-10-26_164016.png)
 
-# Table
+# Tablet
 ![tablet1](/uploads/da84b6c6ee9602c1a393873457c428d8/tablet1.png)
 
 ![tablet2](/uploads/d8e83aee69f4aa009a95984b2a04527f/tablet2.png)
@@ -39,8 +39,16 @@
 -**Svelte**
 -**Vite**
 -**eslint**
+-**tailwind**
 
 
+
+## Contributions of the team
+
+- **Oscar**: Hero Banner and Product Section implementation and Design documentation
+- **Ximena** : Wireframe Creation
+- **Jhon**:  Footer Implementation and Responsive Testing
+- **Camilo** :  Documented technologiess used, screenshots of the landing pace different device views, and instruccions how to run locally.
 ## How to run
 
 Execute these commands:
@@ -58,3 +66,4 @@ Execute these commands:
 
 http://localhost:5173
 
+[repository](https://gitlab.com/jala-university1/cohort-3/ES.CSSD-245.GA.T2.25.M2/SA/capstone/grupo-a/client/client/-/tree/dev?ref_type=heads)
