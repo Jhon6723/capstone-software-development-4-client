@@ -1,5 +1,6 @@
 <script lang="ts">
   import AndeanPattern from './AndeanPattern.svelte';
+  import { goto } from '$app/navigation';
 </script>
 
 <section class="relative w-full h-[600px] bg-gradient-to-br from-[#8C3B0E] to-[#6B2E0A] overflow-hidden">
@@ -7,6 +8,7 @@
     <AndeanPattern className="w-full h-full" />
   </div>
 
+  <!-- Decorative shapes -->
   <div class="absolute top-20 left-10 w-16 h-16 border-2 border-[#F2D5A0] opacity-30 rotate-45"></div>
   <div class="absolute bottom-32 right-20 w-24 h-24 border-2 border-[#F2D5A0] opacity-20"></div>
   <div class="absolute top-1/3 right-1/4 w-12 h-12">
@@ -15,6 +17,7 @@
     </svg>
   </div>
 
+  <!-- Hero content -->
   <div class="relative z-10 max-w-[1920px] mx-auto px-8 h-full flex flex-col items-center justify-center text-center">
     <div class="max-w-3xl">
       <div class="flex items-center justify-center gap-4 mb-8">
@@ -38,10 +41,12 @@
         skill, and cultural pride passed down through generations.
       </p>
 
+      <!-- Updated button -->
       <button
+        on:click={() => goto('/about')}
         class="bg-[#F2D5A0] text-[#3B1F0B] px-10 py-4 rounded-full hover:bg-[#E8C98A] transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105"
       >
-        Explore Products
+        About Us
       </button>
 
       <div class="flex items-center justify-center gap-4 mt-12">
