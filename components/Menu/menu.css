@@ -1,0 +1,27 @@
+simple-menu {
+    display: inline-block;
+}
+
+.menu {
+    background: white;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    min-width: 150px;
+}
+
+.menu-item {
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.menu-item:hover {
+    background-color: #f5f5f5;
+}
+
+.menu hr {
+    margin: 4px 0;
+    border: none;
+    border-top: 1px solid #eee;
+}
