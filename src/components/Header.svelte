@@ -15,8 +15,8 @@
 
       <!-- Desktop Navigation -->
       <nav class="hidden md:flex items-center gap-10">
-        <a href="#home" class="hover:text-[#F2D5A0] transition">Home</a>
-        <a href="#products" class="hover:text-[#F2D5A0] transition">Products</a>
+        <a href="./" class="hover:text-[#F2D5A0] transition">Home</a>
+        <a href="/products" class="hover:text-[#F2D5A0] transition">Products</a>
         <a href="#about" class="hover:text-[#F2D5A0] transition">About Us</a>
         <a href="#contact" class="hover:text-[#F2D5A0] transition">Contact</a>
       </nav>

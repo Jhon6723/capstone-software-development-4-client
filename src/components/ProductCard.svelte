@@ -3,6 +3,7 @@
   export let name;
   export let price;
   export let description = '';
+  export let onViewDetails; 
 </script>
 
 <div class="group bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
@@ -24,24 +25,26 @@
   </div>
 
   <!-- Content -->
-  <div class="p-6">
-    <h3 class="font-['Cormorant_Garamond'] text-2xl text-[#3B1F0B] mb-2">
+  <div class="p-6 flex flex-col h-full">
+    <h3 class="font-['Cormorant_Garamond'] text-2xl text-[#3B1F0B] mb-2 min-h-[60px]">
       {name}
     </h3>
     
     {#if description}
-      <p class="font-['Lora'] text-sm text-[#3B1F0B] opacity-70 mb-3">
+      <p class="font-['Lora'] text-sm text-[#3B1F0B] opacity-70 mb-3 ">
         {description}
       </p>
     {/if}
     
-    <div class="flex items-center justify-between mb-4">
+    <div class="flex items-center justify-between mb-4 ">
       <span class="font-['Cormorant_Garamond'] text-3xl text-[#8C3B0E]">
         {price}
       </span>
     </div>
-
-    <button class="w-full bg-[#8C3B0E] text-[#F9F5EF] py-3 rounded-lg hover:bg-[#7A3209] transition-colors duration-200">
+        <button 
+      on:click={onViewDetails}
+      class="w-full bg-[#8C3B0E] text-[#F9F5EF] py-3 rounded-lg hover:bg-[#7A3209] transition-colors duration-200"
+    >
       View Details
     </button>
   </div>
