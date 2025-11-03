@@ -1,5 +1,7 @@
 <script lang="ts">
   import { fade, scale } from 'svelte/transition';
+  import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
+  import { auth, googleProvider } from '$lib/firebase';
   import logo from '$lib/assets/logo.png';
   import { onMount } from 'svelte';
 
@@ -8,7 +10,9 @@
 
   // Form status
   let isLogin = true;
+  let isLoading = false;
   let name = '';
+  let lastName = '';
   let email = '';
   let password = '';
   let confirmPassword = '';
@@ -27,33 +31,74 @@
     }, 4000);
   }
 
-  // Backend endpoint simulation
-  const API_URL = 'http://localhost:3000/api/auth'; // Adjust according to the backend
+  // Backend endpoint
+  const API_URL = 'http://localhost:3000/api/auth';
+
+  // ---- VALIDATION ----
+  function validateRegistration(): string | null {
+    if (!name.trim()) return 'First name is required';
+    if (!lastName.trim()) return 'Last name is required';
+    if (name.trim().length < 2) return 'First name must be at least 2 characters';
+    if (lastName.trim().length < 2) return 'Last name must be at least 2 characters';
+    if (!email.trim()) return 'Email is required';
+    if (!password) return 'Password is required';
+    if (password.length < 6) return 'Password must be at least 6 characters';
+    if (password !== confirmPassword) return 'Passwords do not match';
+    
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) return 'Please enter a valid email address';
+    
+    return null;
+  }
+
+  function validateLogin(): string | null {
+    if (!email.trim()) return 'Email is required';
+    if (!password) return 'Password is required';
+    return null;
+  }
 
   // ---- LOGIN ----
   async function handleLogin(e: Event) {
     e.preventDefault();
 
+    const validationError = validateLogin();
+    if (validationError) {
+      showMessage(validationError, 'error');
+      return;
+    }
+
+    isLoading = true;
+
     try {
       const response = await fetch(`${API_URL}/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: email.trim(), password }),
       });
 
       const data = await response.json();
 
       if (!response.ok) throw new Error(data.message || 'Login failed');
 
-      showMessage('Login successful! Redirecting...', 'success');
+      showMessage('Login successful! Welcome back.', 'success');
       console.log('✅ Login response:', data);
 
-      // Here can save a token or redirect
-      // localStorage.setItem('token', data.token);
+      // Store token and user data
+      if (data.data?.token) {
+        localStorage.setItem('jwt_token', data.data.token);
+        localStorage.setItem('user', JSON.stringify(data.data.user));
+      }
+
+      // Close modal after success
+      setTimeout(() => {
+        onClose();
+      }, 1500);
 
     } catch (err: any) {
       console.error('❌ Login error:', err);
-      showMessage(err.message || 'Login failed', 'error');
+      showMessage(err.message || 'Login failed. Please check your credentials.', 'error');
+    } finally {
+      isLoading = false;
     }
   }
 
@@ -61,16 +106,24 @@
   async function handleRegister(e: Event) {
     e.preventDefault();
 
-    if (password !== confirmPassword) {
-      showMessage('Passwords do not match', 'error');
+    const validationError = validateRegistration();
+    if (validationError) {
+      showMessage(validationError, 'error');
       return;
     }
+
+    isLoading = true;
 
     try {
       const response = await fetch(`${API_URL}/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({ 
+          firstName: name.trim(),  
+          lastName: lastName.trim(), 
+          email: email.trim(), 
+          password 
+        }),
       });
 
       const data = await response.json();
@@ -81,18 +134,106 @@
       console.log('✅ Register response:', data);
 
       // Reset form & switch to login
-      name = email = password = confirmPassword = '';
-      isLogin = true;
+      name = lastName = email = password = confirmPassword = '';
+      setTimeout(() => {
+        isLogin = true;
+      }, 2000);
 
     } catch (err: any) {
       console.error('❌ Register error:', err);
-      showMessage(err.message || 'Registration failed', 'error');
+      showMessage(err.message || 'Registration failed. Please try again.', 'error');
+    } finally {
+      isLoading = false;
     }
+  }
+
+  // ---- GOOGLE AUTHENTICATION ----
+  async function handleGoogleAuth() {
+    isLoading = true;
+
+    try {
+      // Sign in with Google
+      const result = await signInWithPopup(auth, googleProvider);
+      const user = result.user;
+
+      console.log('🔍 Google user:', user);
+
+      // Get Firebase token
+      const firebaseToken = await user.getIdToken();
+
+      // Send to your backend
+      const response = await fetch(`${API_URL}/firebase-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ firebaseToken }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) throw new Error(data.message || 'Google authentication failed');
+
+      showMessage(
+        isLogin 
+          ? 'Google login successful! Welcome back.' 
+          : 'Google registration successful! Welcome to WasiQhatu.', 
+        'success'
+      );
+
+      console.log('✅ Google auth response:', data);
+
+      // Store token and user data
+      if (data.data?.token) {
+        localStorage.setItem('jwt_token', data.data.token);
+        localStorage.setItem('user', JSON.stringify(data.data.user));
+      }
+
+      // Close modal after success
+      setTimeout(() => {
+        onClose();
+      }, 1500);
+
+    } catch (err: any) {
+      console.error('❌ Google auth error:', err);
+      
+      if (err.code === 'auth/popup-closed-by-user') {
+        showMessage('Google sign-in was cancelled.', 'error');
+      } else if (err.code === 'auth/popup-blocked') {
+        showMessage('Popup blocked. Please allow popups and try again.', 'error');
+      } else {
+        showMessage(err.message || 'Google authentication failed.', 'error');
+      }
+    } finally {
+      isLoading = false;
+    }
+  }
+
+  // ---- FORM RESET ----
+  function resetForm() {
+    name = lastName = email = password = confirmPassword = '';
+    message = '';
+    messageType = '';
+  }
+
+  // Reset form when switching between login/register
+  $: if (isLogin !== undefined) {
+    resetForm();
   }
 
   function handleBackdropClick(event: MouseEvent) {
     if (event.target === event.currentTarget) onClose();
   }
+
+  // Close modal on Escape key
+  function handleKeydown(event: KeyboardEvent) {
+    if (event.key === 'Escape') onClose();
+  }
+
+  onMount(() => {
+    if (isOpen) {
+      document.addEventListener('keydown', handleKeydown);
+      return () => document.removeEventListener('keydown', handleKeydown);
+    }
+  });
 </script>
 
 {#if isOpen}
@@ -110,6 +251,17 @@
       style="overflow:hidden;"
       transition:scale={{ duration: 250 }}
     >
+      <!-- Close button -->
+      <button
+        on:click={onClose}
+        class="absolute top-4 right-4 text-[#8C3B0E] hover:text-[#7A3209] transition-colors"
+        aria-label="Close modal"
+      >
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+
       <!-- Logo -->
       <div class="flex flex-col items-center mb-6">
         <img src={logo} alt="WasiQhatu logo" class="w-20 h-20 object-contain mb-3 drop-shadow-md" />
@@ -129,6 +281,16 @@
         </div>
       {/if}
 
+      <!-- Loading overlay -->
+      {#if isLoading}
+        <div class="absolute inset-0 bg-[#F9F5EF]/80 flex items-center justify-center rounded-2xl">
+          <div class="flex flex-col items-center">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-[#8C3B0E]"></div>
+            <p class="text-sm text-[#8C3B0E] mt-2">Please wait...</p>
+          </div>
+        </div>
+      {/if}
+
       <!-- Content -->
       <div class="w-full flex justify-center transition-all duration-500" style="min-height: 400px;">
         {#if isLogin}
@@ -138,35 +300,38 @@
 
             <form class="w-full flex flex-col gap-4" on:submit={handleLogin}>
               <div>
-                <!-- svelte-ignore a11y_label_has_associated_control -->
-                <label class="text-sm font-medium">Email</label>
+                <label for="login-email" class="text-sm font-medium">Email</label>
                 <input
+                  id="login-email"
                   type="email"
                   placeholder="your@email.com"
                   bind:value={email}
                   required
-                  class="w-full border border-[#C9B9A4] rounded-lg p-3 focus:outline-none focus:border-[#8C3B0E]"
+                  disabled={isLoading}
+                  class="w-full border border-[#C9B9A4] rounded-lg p-3 focus:outline-none focus:border-[#8C3B0E] disabled:opacity-50"
                 />
               </div>
               <div>
-                <!-- svelte-ignore a11y_label_has_associated_control -->
-                <label class="text-sm font-medium flex justify-between">
+                <label for="login-password" class="text-sm font-medium flex justify-between">
                   Password
                   <a href="#" class="text-[#8C3B0E] text-xs hover:underline">Forgot password?</a>
                 </label>
                 <input
+                  id="login-password"
                   type="password"
                   placeholder="********"
                   bind:value={password}
                   required
-                  class="w-full border border-[#C9B9A4] rounded-lg p-3 focus:outline-none focus:border-[#8C3B0E]"
+                  disabled={isLoading}
+                  class="w-full border border-[#C9B9A4] rounded-lg p-3 focus:outline-none focus:border-[#8C3B0E] disabled:opacity-50"
                 />
               </div>
               <button
                 type="submit"
-                class="bg-[#8C3B0E] text-[#F9F5EF] py-3 rounded-lg mt-2 hover:bg-[#7A3209] transition"
+                disabled={isLoading}
+                class="bg-[#8C3B0E] text-[#F9F5EF] py-3 rounded-lg mt-2 hover:bg-[#7A3209] transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Log In
+                {isLoading ? 'Signing in...' : 'Log In'}
               </button>
             </form>
 
@@ -177,19 +342,23 @@
             </div>
 
             <div class="flex flex-col gap-3 w-full">
-              <button class="border border-[#C9B9A4] rounded-lg py-2 flex items-center justify-center gap-2 hover:bg-[#F2E7D5] transition">
+              <button 
+                on:click={handleGoogleAuth}
+                disabled={isLoading}
+                class="border border-[#C9B9A4] rounded-lg py-2 flex items-center justify-center gap-2 hover:bg-[#F2E7D5] transition disabled:opacity-50"
+              >
                 <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/google/google-original.svg" class="w-5 h-5" alt="Google" />
                 Continue with Google
-              </button>
-              <button class="border border-[#C9B9A4] rounded-lg py-2 flex items-center justify-center gap-2 hover:bg-[#F2E7D5] transition">
-                <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/facebook/facebook-original.svg" class="w-5 h-5" alt="Facebook" />
-                Continue with Facebook
               </button>
             </div>
 
             <p class="text-center text-sm mt-6">
-              Don’t have an account?
-              <button class="text-[#8C3B0E] font-semibold hover:underline" on:click={() => (isLogin = false)}>
+              Don't have an account?
+              <button 
+                class="text-[#8C3B0E] font-semibold hover:underline"
+                disabled={isLoading}
+                on:click={() => (isLogin = false)}
+              >
                 Register here
               </button>
             </p>
@@ -200,74 +369,107 @@
             <h2 class="text-lg font-semibold text-center mb-5">Create your WasiQhatu account</h2>
 
             <form class="w-full flex flex-col gap-4" on:submit={handleRegister}>
-              <div>
-                <label class="text-sm font-medium">Full Name</label>
-                <input
-                  type="text"
-                  placeholder="Your name"
-                  bind:value={name}
-                  required
-                  class="w-full border border-[#C9B9A4] rounded-lg p-3 focus:outline-none focus:border-[#8C3B0E]"
-                />
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="register-name" class="text-sm font-medium">First Name</label>
+                  <input
+                    id="register-name"
+                    type="text"
+                    placeholder="Your first name"
+                    bind:value={name}
+                    required
+                    disabled={isLoading}
+                    class="w-full border border-[#C9B9A4] rounded-lg p-3 focus:outline-none focus:border-[#8C3B0E] disabled:opacity-50"
+                  />
+                </div>
+                <div>
+                  <label for="register-lastname" class="text-sm font-medium">Last Name</label>
+                  <input
+                    id="register-lastname"
+                    type="text"
+                    placeholder="Your last name"
+                    bind:value={lastName}
+                    required
+                    disabled={isLoading}
+                    class="w-full border border-[#C9B9A4] rounded-lg p-3 focus:outline-none focus:border-[#8C3B0E] disabled:opacity-50"
+                  />
+                </div>
               </div>
               <div>
-                <label class="text-sm font-medium">Email</label>
+                <label for="register-email" class="text-sm font-medium">Email</label>
                 <input
+                  id="register-email"
                   type="email"
                   placeholder="your@email.com"
                   bind:value={email}
                   required
-                  class="w-full border border-[#C9B9A4] rounded-lg p-3 focus:outline-none focus:border-[#8C3B0E]"
+                  disabled={isLoading}
+                  class="w-full border border-[#C9B9A4] rounded-lg p-3 focus:outline-none focus:border-[#8C3B0E] disabled:opacity-50"
                 />
               </div>
               <div>
-                <label class="text-sm font-medium">Password</label>
+                <label for="register-password" class="text-sm font-medium">Password</label>
                 <input
+                  id="register-password"
                   type="password"
-                  placeholder="********"
+                  placeholder="At least 6 characters"
                   bind:value={password}
                   required
-                  class="w-full border border-[#C9B9A4] rounded-lg p-3 focus:outline-none focus:border-[#8C3B0E]"
+                  disabled={isLoading}
+                  class="w-full border border-[#C9B9A4] rounded-lg p-3 focus:outline-none focus:border-[#8C3B0E] disabled:opacity-50"
                 />
+                {#if password.length > 0 && password.length < 6}
+                  <p class="text-xs text-red-600 mt-1">Password must be at least 6 characters</p>
+                {/if}
               </div>
               <div>
-                <label class="text-sm font-medium">Confirm Password</label>
+                <label for="register-confirm-password" class="text-sm font-medium">Confirm Password</label>
                 <input
+                  id="register-confirm-password"
                   type="password"
-                  placeholder="********"
+                  placeholder="Repeat your password"
                   bind:value={confirmPassword}
                   required
-                  class="w-full border border-[#C9B9A4] rounded-lg p-3 focus:outline-none focus:border-[#8C3B0E]"
+                  disabled={isLoading}
+                  class="w-full border border-[#C9B9A4] rounded-lg p-3 focus:outline-none focus:border-[#8C3B0E] disabled:opacity-50"
                 />
+                {#if confirmPassword.length > 0 && password !== confirmPassword}
+                  <p class="text-xs text-red-600 mt-1">Passwords do not match</p>
+                {/if}
               </div>
               <button
                 type="submit"
-                class="bg-[#8C3B0E] text-[#F9F5EF] py-3 rounded-lg mt-2 hover:bg-[#7A3209] transition"
+                disabled={isLoading}
+                class="bg-[#8C3B0E] text-[#F9F5EF] py-3 rounded-lg mt-2 hover:bg-[#7A3209] transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Register
+                {isLoading ? 'Creating account...' : 'Register'}
               </button>
             </form>
 
             <div class="w-full flex items-center my-4">
               <hr class="flex-grow border-[#C9B9A4]" />
-              <span class="px-2 text-sm text-[#8C3B0E]/80">or continue with</span>
+              <span class="px-2 text-sm text-[#8C3B0E]/80">or register with</span>
               <hr class="flex-grow border-[#C9B9A4]" />
             </div>
 
             <div class="flex flex-col gap-3 w-full">
-              <button class="border border-[#C9B9A4] rounded-lg py-2 flex items-center justify-center gap-2 hover:bg-[#F2E7D5] transition">
+              <button 
+                on:click={handleGoogleAuth}
+                disabled={isLoading}
+                class="border border-[#C9B9A4] rounded-lg py-2 flex items-center justify-center gap-2 hover:bg-[#F2E7D5] transition disabled:opacity-50"
+              >
                 <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/google/google-original.svg" class="w-5 h-5" alt="Google" />
                 Register with Google
-              </button>
-              <button class="border border-[#C9B9A4] rounded-lg py-2 flex items-center justify-center gap-2 hover:bg-[#F2E7D5] transition">
-                <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/facebook/facebook-original.svg" class="w-5 h-5" alt="Facebook" />
-                Register with Facebook
               </button>
             </div>
 
             <p class="text-center text-sm mt-6">
               Already have an account?
-              <button class="text-[#8C3B0E] font-semibold hover:underline" on:click={() => (isLogin = true)}>
+              <button 
+                class="text-[#8C3B0E] font-semibold hover:underline"
+                disabled={isLoading}
+                on:click={() => (isLogin = true)}
+              >
                 Log in here
               </button>
             </p>
