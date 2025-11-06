@@ -1,7 +1,7 @@
 <script lang="ts">
   import { fade, scale } from 'svelte/transition';
   import { signInWithPopup } from 'firebase/auth';
-  import { auth, googleProvider, facebookProvider } from '$lib/firebase';
+  import { auth, googleProvider, facebookProvider, resetPassword } from '$lib/firebase';
   import logo from '$lib/assets/logo.png';
   import { onMount } from 'svelte';
 
@@ -267,7 +267,43 @@
       isLoading = false;
     }
   }
+  
+async function forgotPassword() {
+  // Validate email first
+  if (!email.trim()) {
+    showMessage('Please enter your email address first.', 'error');
+    return;
+  }
 
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email.trim())) {
+    showMessage('Please enter a valid email address.', 'error');
+    return;
+  }
+
+  isLoading = true;
+  
+  try {
+    await resetPassword(email.trim());
+    showMessage('Password reset email sent! Please check your inbox.', 'success');
+  } catch (err: any) {
+    console.error('❌ Password reset error:', err);
+    
+    // Handle specific Firebase errors
+    if (err.code === 'auth/user-not-found') {
+      showMessage('No account found with this email address.', 'error');
+    } else if (err.code === 'auth/invalid-email') {
+      showMessage('Please enter a valid email address.', 'error');
+    } else if (err.code === 'auth/too-many-requests') {
+      showMessage('Too many requests. Please try again later.', 'error');
+    } else {
+      showMessage(err.message || 'Failed to send password reset email.', 'error');
+    }
+  } finally {
+    isLoading = false;
+  }
+}
+  
   // ---- FORM RESET ----
   function resetForm() {
     name = lastName = email = password = confirmPassword = '';
@@ -375,7 +411,13 @@
               <div>
                 <label for="login-password" class="text-sm font-medium flex justify-between">
                   Password
-                  <a href="#" class="text-[#8C3B0E] text-xs hover:underline">Forgot password?</a>
+                  <button
+                  type="button"
+                  on:click={forgotPassword}
+                  disabled={isLoading}
+                  class="text-[#8C3B0E] text-xs hover:underline disabled:opacity-50 disabled:cursor-not-allowed">
+                  Forgot password?
+                  </button>
                 </label>
                 <input
                   id="login-password"
