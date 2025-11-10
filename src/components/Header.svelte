@@ -1,6 +1,8 @@
 <script lang="ts">
   import logo from '$lib/assets/logo.png';
+  export let userRole: 'buyer' | 'seller' | null;
   export let onOpenAuth: () => void;
+  export let onLogout: () => void;
   let isMenuOpen = false;
 </script>
 
