@@ -1,18 +1,14 @@
-<script lang="ts">
+<script>
   import { Package, Eye, Star, PackageCheck, LayoutDashboard, MessageSquare, ShoppingBag, LogOut } from 'lucide-svelte';
   import AndeanPattern from '../../components/AndeanPattern.svelte';
   import { goto } from '$app/navigation';
 
-  export let isPending = false;
+  export let data;
+  
+  let isPending = data?.isSellerPending || false;
+  let activeNav = 'dashboard'; // Estado para navegación activa
 
-  interface StatCardProps {
-    icon: any;
-    label: string;
-    value: string | number;
-    iconBg?: string;
-  }
-
-  const stats: StatCardProps[] = [
+  const stats = [
     {
       icon: Package,
       label: 'Total Products',
@@ -37,6 +33,22 @@
       value: '4.8 ★',
       iconBg: 'bg-[#F2D5A0]',
     },
+  ];
+
+  function navigateTo(path, navItem) {
+    activeNav = navItem;
+    goto(path);
+  }
+
+  function handleBackToMarketplace() {
+    goto('/');
+  }
+
+  // Datos de ejemplo para actividad reciente
+  const recentActivities = [
+    { action: 'New order received', product: 'Alpaca Wool Scarf', time: '2 hours ago' },
+    { action: 'Product viewed', product: 'Ceramic Vase Set', time: '5 hours ago' },
+    { action: 'Review received', product: 'Handwoven Textile', time: '1 day ago' },
   ];
 </script>
 
@@ -74,6 +86,14 @@
           <h2 class="font-['Cormorant_Garamond'] text-[#3B1F0B] text-xl">
             Seller Portal
           </h2>
+          <!-- Status Badge -->
+          {#if isPending}
+            <div class="mt-2">
+              <span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full">
+                Pending Approval
+              </span>
+            </div>
+          {/if}
           <!-- Decorative Line -->
           <div class="flex items-center gap-2 mt-3">
             <div class="w-8 h-[2px] bg-[#8C3B0E]" />
@@ -85,25 +105,28 @@
         <!-- Navigation Items -->
         <nav class="space-y-2">
           <button
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 bg-[#8C3B0E] text-[#F9F5EF] shadow-md"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 {activeNav === 'dashboard' ? 'bg-[#8C3B0E] text-[#F9F5EF] shadow-md' : 'text-[#3B1F0B] hover:bg-[#FAF3E0] hover:shadow-sm'}"
+            on:click={() => navigateTo('/seller-dashboard', 'dashboard')}
           >
-            <span class="text-[#F2D5A0]">
+            <span class="{activeNav === 'dashboard' ? 'text-[#F2D5A0]' : 'text-[#8C3B0E]'}">
               <LayoutDashboard size={20} />
             </span>
             <span>Dashboard</span>
           </button>
           <button
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 text-[#3B1F0B] hover:bg-[#FAF3E0] hover:shadow-sm"
+            on:click={() => navigateTo('/seller-dashboard/products', 'products')}
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 {activeNav === 'products' ? 'bg-[#8C3B0E] text-[#F9F5EF] shadow-md' : 'text-[#3B1F0B] hover:bg-[#FAF3E0] hover:shadow-sm'}"
           >
-            <span class="text-[#8C3B0E]">
+            <span class="{activeNav === 'products' ? 'text-[#F2D5A0]' : 'text-[#8C3B0E]'}">
               <ShoppingBag size={20} />
             </span>
             <span>My Products</span>
           </button>
           <button
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 text-[#3B1F0B] hover:bg-[#FAF3E0] hover:shadow-sm"
+            on:click={() => navigateTo('/seller-dashboard/messages', 'messages')}
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 {activeNav === 'messages' ? 'bg-[#8C3B0E] text-[#F9F5EF] shadow-md' : 'text-[#3B1F0B] hover:bg-[#FAF3E0] hover:shadow-sm'}"
           >
-            <span class="text-[#8C3B0E]">
+            <span class="{activeNav === 'messages' ? 'text-[#F2D5A0]' : 'text-[#8C3B0E]'}">
               <MessageSquare size={20} />
             </span>
             <span>Messages</span>
@@ -113,17 +136,20 @@
         <!-- Access Notice -->
         <div class="mt-8 p-4 bg-[#F2D5A0]/30 border border-[#D4A574]/40 rounded-lg">
           <p class="text-xs text-[#3B1F0B]/70 leading-relaxed">
-            <span class="block mb-1">🔒 Seller Access</span>
+            <span class="block mb-1 font-semibold">🔒 Seller Access</span>
             This portal is restricted to approved sellers only.
           </p>
         </div>
 
         <!-- Back to Marketplace -->
         <button
-          on:click={() => goto('/')}
-          class="mt-6 w-full px-4 py-3 bg-[#FAF3E0] hover:bg-[#F2D5A0] text-[#8C3B0E] rounded-lg transition-colors text-sm border border-[#D4A574]/40"
+          on:click={handleBackToMarketplace}
+          class="mt-6 w-full px-4 py-3 bg-[#FAF3E0] hover:bg-[#F2D5A0] text-[#8C3B0E] rounded-lg transition-colors text-sm border border-[#D4A574]/40 flex items-center justify-center gap-2"
         >
-          ← Back to Marketplace
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M19 12H5M12 19l-7-7 7-7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Back to Marketplace
         </button>
       </div>
     </aside>
@@ -152,27 +178,44 @@
             </svg>
           </div>
           <div>
-            <h2 class="font-['Cormorant_Garamond'] text-[#3B1F0B]">
+            <h2 class="font-['Cormorant_Garamond'] text-[#3B1F0B] text-lg">
               Seller Portal
             </h2>
+            {#if isPending}
+              <span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-0.5 rounded-full">
+                Pending
+              </span>
+            {/if}
           </div>
         </div>
         <button
-          on:click={() => goto('/')}
-          class="text-[#8C3B0E] hover:text-[#6B2E0E] text-sm"
+          on:click={handleBackToMarketplace}
+          class="text-[#8C3B0E] hover:text-[#6B2E0E] text-sm flex items-center gap-1"
         >
-          ← Marketplace
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M19 12H5M12 19l-7-7 7-7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Marketplace
         </button>
       </div>
       <!-- Mobile Nav Items -->
       <div class="flex gap-2 mt-4">
-        <button class="flex-1 px-3 py-2 bg-[#8C3B0E] text-[#F9F5EF] rounded-lg text-sm">
+        <button 
+          class="flex-1 px-3 py-2 {activeNav === 'dashboard' ? 'bg-[#8C3B0E] text-[#F9F5EF]' : 'bg-[#FAF3E0] text-[#3B1F0B] hover:bg-[#F2D5A0]'} rounded-lg text-sm font-medium transition-colors"
+          on:click={() => navigateTo('/seller-dashboard', 'dashboard')}
+        >
           Dashboard
         </button>
-        <button class="flex-1 px-3 py-2 bg-[#FAF3E0] text-[#3B1F0B] rounded-lg text-sm hover:bg-[#F2D5A0]">
+        <button 
+          class="flex-1 px-3 py-2 {activeNav === 'products' ? 'bg-[#8C3B0E] text-[#F9F5EF]' : 'bg-[#FAF3E0] text-[#3B1F0B] hover:bg-[#F2D5A0]'} rounded-lg text-sm transition-colors"
+          on:click={() => navigateTo('/seller-dashboard/products', 'products')}
+        >
           Products
         </button>
-        <button class="flex-1 px-3 py-2 bg-[#FAF3E0] text-[#3B1F0B] rounded-lg text-sm hover:bg-[#F2D5A0]">
+        <button 
+          class="flex-1 px-3 py-2 {activeNav === 'messages' ? 'bg-[#8C3B0E] text-[#F9F5EF]' : 'bg-[#FAF3E0] text-[#3B1F0B] hover:bg-[#F2D5A0]'} rounded-lg text-sm transition-colors"
+          on:click={() => navigateTo('/seller-dashboard/messages', 'messages')}
+        >
           Messages
         </button>
       </div>
@@ -228,7 +271,7 @@
           {#each stats as stat}
             <div class="bg-[#FAF3E0] rounded-xl shadow-md hover:shadow-lg transition-shadow duration-300 p-6 border border-[#D4A574]/30">
               <div class="flex items-start justify-between mb-4">
-                <div class={`${stat.iconBg} p-3 rounded-lg`}>
+                <div class="{stat.iconBg} p-3 rounded-lg">
                   <svelte:component this={stat.icon} class="w-6 h-6 text-[#8C3B0E]" />
                 </div>
                 <!-- Decorative corner accent -->
@@ -254,23 +297,78 @@
           
           <div class="space-y-4">
             <!-- Activity Items -->
-            {#each [
-              { action: 'New order received', product: 'Alpaca Wool Scarf', time: '2 hours ago' },
-              { action: 'Product viewed', product: 'Ceramic Vase Set', time: '5 hours ago' },
-              { action: 'Review received', product: 'Handwoven Textile', time: '1 day ago' },
-            ] as activity}
+            {#each recentActivities as activity, index}
               <div class="flex items-start gap-4 p-4 bg-[#FAF3E0] rounded-lg hover:shadow-md transition-shadow">
-                <div class="w-2 h-2 bg-[#8C3B0E] rounded-full mt-2"></div>
-                <div class="flex-1">
-                  <p class="text-[#3B1F0B]">{activity.action}</p>
-                  <p class="text-[#3B1F0B]/70 text-sm">{activity.product}</p>
+                <div class="w-2 h-2 bg-[#8C3B0E] rounded-full mt-2 flex-shrink-0"></div>
+                <div class="flex-1 min-w-0">
+                  <p class="text-[#3B1F0B] font-medium truncate">{activity.action}</p>
+                  <p class="text-[#3B1F0B]/70 text-sm truncate">{activity.product}</p>
                 </div>
-                <span class="text-[#3B1F0B]/50 text-sm whitespace-nowrap">
+                <span class="text-[#3B1F0B]/50 text-sm whitespace-nowrap flex-shrink-0">
                   {activity.time}
                 </span>
               </div>
             {/each}
           </div>
+
+          <!-- Empty State (opcional) -->
+          {#if recentActivities.length === 0}
+            <div class="text-center py-8">
+              <div class="bg-[#F2D5A0] w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
+                <Package class="w-6 h-6 text-[#8C3B0E]" />
+              </div>
+              <h3 class="text-[#3B1F0B] text-lg font-semibold mb-2">No recent activity</h3>
+              <p class="text-[#3B1F0B]/70">Your recent activities will appear here</p>
+            </div>
+          {/if}
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+          <button 
+            on:click={() => navigateTo('/seller-dashboard/products/new', 'products')}
+            class="bg-white/60 backdrop-blur-sm rounded-xl p-6 border border-[#D4A574]/30 hover:shadow-md transition-all hover:border-[#8C3B0E]/50 group"
+          >
+            <div class="flex items-center gap-3">
+              <div class="bg-[#F2D5A0] p-3 rounded-lg group-hover:bg-[#8C3B0E] transition-colors">
+                <ShoppingBag class="w-6 h-6 text-[#8C3B0E] group-hover:text-[#F2D5A0] transition-colors" />
+              </div>
+              <div class="text-left">
+                <h3 class="font-semibold text-[#3B1F0B]">Add New Product</h3>
+                <p class="text-[#3B1F0B]/70 text-sm">List a new handmade item</p>
+              </div>
+            </div>
+          </button>
+
+          <button 
+            on:click={() => navigateTo('/seller-dashboard/messages', 'messages')}
+            class="bg-white/60 backdrop-blur-sm rounded-xl p-6 border border-[#D4A574]/30 hover:shadow-md transition-all hover:border-[#8C3B0E]/50 group"
+          >
+            <div class="flex items-center gap-3">
+              <div class="bg-[#F2D5A0] p-3 rounded-lg group-hover:bg-[#8C3B0E] transition-colors">
+                <MessageSquare class="w-6 h-6 text-[#8C3B0E] group-hover:text-[#F2D5A0] transition-colors" />
+              </div>
+              <div class="text-left">
+                <h3 class="font-semibold text-[#3B1F0B]">View Messages</h3>
+                <p class="text-[#3B1F0B]/70 text-sm">Check customer inquiries</p>
+              </div>
+            </div>
+          </button>
+
+          <button 
+            on:click={() => navigateTo('/seller-dashboard/analytics', 'analytics')}
+            class="bg-white/60 backdrop-blur-sm rounded-xl p-6 border border-[#D4A574]/30 hover:shadow-md transition-all hover:border-[#8C3B0E]/50 group"
+          >
+            <div class="flex items-center gap-3">
+              <div class="bg-[#F2D5A0] p-3 rounded-lg group-hover:bg-[#8C3B0E] transition-colors">
+                <Eye class="w-6 h-6 text-[#8C3B0E] group-hover:text-[#F2D5A0] transition-colors" />
+              </div>
+              <div class="text-left">
+                <h3 class="font-semibold text-[#3B1F0B]">View Analytics</h3>
+                <p class="text-[#3B1F0B]/70 text-sm">See shop performance</p>
+              </div>
+            </div>
+          </button>
         </div>
 
         <!-- Artisan-inspired Footer Message -->

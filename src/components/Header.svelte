@@ -1,74 +1,243 @@
-<script lang="ts">
+<script>
   import logo from '$lib/assets/logo.png';
-  export let userRole: 'buyer' | 'seller' | null;
-  export let onOpenAuth: () => void;
-  export let onLogout: () => void;
+  import { onMount } from 'svelte';
+  
+  export let user = null;
+  export let userRole = null;
+  export let onOpenAuth;
+  export let onLogout;
+  
   let isMenuOpen = false;
+  let isUserMenuOpen = false;
+
+  // Computed properties basadas en el sistema real del backend
+  $: isSeller = userRole === 'seller';
+  $: hasPendingRequest = user?.requestSeller === 'pending';
+  $: canRequestSeller = user && !isSeller && user.requestSeller === 'none';
+  $: showSellerDashboard = isSeller;
+  $: showBecomeSeller = canRequestSeller;
+  $: showPendingRequest = hasPendingRequest;
+
+  function loadUserData() {
+    if (typeof window !== 'undefined') {
+      const userData = localStorage.getItem('user');
+      if (userData) {
+        try {
+          const parsedUser = JSON.parse(userData);
+          user = parsedUser;
+          userRole = parsedUser?.role;
+          console.log('🔍 Header - User data loaded:', { 
+            user, 
+            userRole,
+            requestSeller: user?.requestSeller,
+            isSeller,
+            hasPendingRequest,
+            canRequestSeller
+          });
+        } catch (e) {
+          console.error('Error parsing user data:', e);
+        }
+      }
+    }
+  }
+
+  onMount(() => {
+    loadUserData();
+    window.addEventListener('storage', loadUserData);
+    window.addEventListener('userAuthChange', loadUserData);
+    
+    return () => {
+      window.removeEventListener('storage', loadUserData);
+      window.removeEventListener('userAuthChange', loadUserData);
+    };
+  });
+
+  $: if (user && user.role && userRole !== user.role) {
+    userRole = user.role;
+  }
+
+  $: if (typeof window !== 'undefined' && !user) {
+    loadUserData();
+  }
+
+  function handleLogout() {
+    isUserMenuOpen = false;
+    isMenuOpen = false;
+    onLogout();
+  }
+
+  function gotoDashboard() {
+    isUserMenuOpen = false;
+    if (isSeller) {
+      window.location.href = '/seller-dashboard';
+    }
+  }
+
+  function gotoProfile() {
+    isUserMenuOpen = false;
+    window.location.href = '/profile';
+  }
+
+  function gotoSellerRequest() {
+    isUserMenuOpen = false;
+    window.location.href = '/become-seller';
+  }
+
+  function viewRequestStatus() {
+    isUserMenuOpen = false;
+    window.location.href = '/seller-request-status';
+  }
 </script>
 
 <header class="fixed top-0 left-0 right-0 z-50 bg-[#8C3B0E] text-[#F9F5EF] shadow-md">
   <div class="max-w-[1920px] mx-auto px-6 md:px-20 py-4">
     <div class="flex items-center justify-between">
       <!-- Logo -->
-      <div class="flex items-center gap-4 sm:gap-5">
+      <a href="/" class="flex items-center gap-4 sm:gap-5 hover:opacity-90 transition-opacity">
         <img src={logo} alt="WasiQhatu logo" class="w-10 h-10 object-contain rounded-md" />
         <span class="font-['Cormorant_Garamond'] text-2xl tracking-wide">WasiQhatu</span>
-      </div>
+      </a>
 
       <!-- Desktop Navigation -->
       <nav class="hidden md:flex items-center gap-10">
-        <a href="./" class="hover:text-[#F2D5A0] transition">Home</a>
-        <a href="/products" class="hover:text-[#F2D5A0] transition">Products</a>
-        <a href="#about" class="hover:text-[#F2D5A0] transition">About Us</a>
-        <a href="#contact" class="hover:text-[#F2D5A0] transition">Contact</a>
+        <a href="/" class="hover:text-[#F2D5A0] transition-colors">Home</a>
+        <a href="/products" class="hover:text-[#F2D5A0] transition-colors">Products</a>
+        <a href="/about" class="hover:text-[#F2D5A0] transition-colors">About Us</a>
+        <a href="/contact" class="hover:text-[#F2D5A0] transition-colors">Contact</a>
       </nav>
 
       <!-- Icons -->
       <div class="flex items-center gap-5 sm:gap-6">
-        <!-- User Button (hidden on mobile) -->
-        <button
-          class="hidden md:flex p-2 hover:bg-[#7A3209] rounded-lg transition"
-          on:click={onOpenAuth}
-          aria-label="User profile"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-            xmlns="http://www.w3.org/2000/svg">
-            <path d="M20 21V19C20 16.79 18.21 15 16 15H8C5.79 15 4 16.79 4 19V21"
-              stroke="#F9F5EF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="12" cy="7" r="4" stroke="#F9F5EF" stroke-width="1.5"
-              stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
+        <!-- User Menu (Desktop) -->
+        {#if user}
+          <div class="hidden md:flex relative">
+            <button
+              class="flex items-center gap-2 p-2 hover:bg-[#7A3209] rounded-lg transition-colors"
+              on:click={() => isUserMenuOpen = !isUserMenuOpen}
+              aria-label="User menu"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="M20 21V19C20 16.79 18.21 15 16 15H8C5.79 15 4 16.79 4 19V21"
+                  stroke="#F9F5EF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="12" cy="7" r="4" stroke="#F9F5EF" stroke-width="1.5"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="text-sm">{user.firstName || user.name || 'User'}</span>
+              {#if hasPendingRequest}
+                <span class="bg-yellow-500 text-white text-xs px-2 py-1 rounded-full">Pending</span>
+              {/if}
+            </button>
+
+            <!-- User Dropdown Menu -->
+            {#if isUserMenuOpen}
+              <div class="absolute top-full right-0 mt-2 w-56 bg-white rounded-lg shadow-xl border border-gray-200 py-1 z-50">
+                <!-- Seller Dashboard (solo para sellers aprobados) -->
+                {#if showSellerDashboard}
+                  <button
+                    on:click={gotoDashboard}
+                    class="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors flex items-center gap-2"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                    </svg>
+                    Seller Dashboard
+                  </button>
+                {/if}
+
+                <!-- Become a Seller (solo para usuarios que pueden solicitar) -->
+                {#if showBecomeSeller}
+                  <button
+                    on:click={gotoSellerRequest}
+                    class="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors flex items-center gap-2"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    Become a Seller
+                  </button>
+                {/if}
+
+                <!-- Pending Request Status -->
+                {#if showPendingRequest}
+                  <button
+                    on:click={viewRequestStatus}
+                    class="w-full text-left px-4 py-2 text-yellow-700 hover:bg-yellow-50 transition-colors flex items-center gap-2"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    Seller Request Pending
+                  </button>
+                {/if}
+
+                <!-- Profile -->
+                <button
+                  on:click={gotoProfile}
+                  class="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors flex items-center gap-2"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                  </svg>
+                  Profile
+                </button>
+
+                <hr class="my-1 border-gray-200">
+
+                <!-- Log Out -->
+                <button
+                  on:click={handleLogout}
+                  class="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors flex items-center gap-2"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                  </svg>
+                  Log Out
+                </button>
+              </div>
+            {/if}
+          </div>
+        {:else}
+          <button
+            class="hidden md:flex p-2 hover:bg-[#7A3209] rounded-lg transition-colors"
+            on:click={onOpenAuth}
+            aria-label="User profile"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M20 21V19C20 16.79 18.21 15 16 15H8C5.79 15 4 16.79 4 19V21"
+                stroke="#F9F5EF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="12" cy="7" r="4" stroke="#F9F5EF" stroke-width="1.5"
+                stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        {/if}
 
         <!-- Cart Button -->
         <button
-          class="p-2 hover:bg-[#7A3209] rounded-lg transition relative ml-2 sm:ml-4"
+          class="p-2 hover:bg-[#7A3209] rounded-lg transition-colors relative"
           aria-label="Shopping cart"
         >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
-            xmlns="http://www.w3.org/2000/svg">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
             <path d="M3 3h2l1.5 9h11L21 7H7" stroke="#F9F5EF" stroke-width="1.5"
               stroke-linecap="round" stroke-linejoin="round"/>
             <circle cx="7" cy="19" r="1" fill="#F9F5EF"/>
             <circle cx="17" cy="19" r="1" fill="#F9F5EF"/>
           </svg>
-          <span
-            class="absolute top-0 right-0 bg-[#F2D5A0] text-[#3B1F0B] text-xs w-5 h-5 rounded-full flex items-center justify-center">
+          <span class="absolute -top-1 -right-1 bg-[#F2D5A0] text-[#3B1F0B] text-xs w-5 h-5 rounded-full flex items-center justify-center font-medium">
             0
           </span>
         </button>
 
         <!-- Mobile Menu Button -->
         <button
-          class="md:hidden p-2 hover:bg-[#7A3209] rounded-lg transition"
-          on:click={() => (isMenuOpen = !isMenuOpen)}
+          class="md:hidden p-2 hover:bg-[#7A3209] rounded-lg transition-colors"
+          on:click={() => isMenuOpen = !isMenuOpen}
           aria-label="Menu"
+          aria-expanded={isMenuOpen}
         >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
-            xmlns="http://www.w3.org/2000/svg">
-            <path d="M4 6h16" stroke="#F9F5EF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M4 12h16" stroke="#F9F5EF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M4 18h16" stroke="#F9F5EF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M4 6h16" stroke="#F9F5EF" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M4 12h16" stroke="#F9F5EF" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M4 18h16" stroke="#F9F5EF" stroke-width="1.5" stroke-linecap="round"/>
           </svg>
         </button>
       </div>
@@ -78,31 +247,72 @@
   <!-- Mobile Menu -->
   {#if isMenuOpen}
     <div class="md:hidden bg-[#7A3209] text-[#F9F5EF] px-8 py-6 flex flex-col gap-4 animate-fadeIn">
-      <a href="#home" on:click={() => (isMenuOpen = false)}>Home</a>
-      <a href="#products" on:click={() => (isMenuOpen = false)}>Products</a>
-      <a href="#categories" on:click={() => (isMenuOpen = false)}>Categories</a>
-      <a href="#about" on:click={() => (isMenuOpen = false)}>About Us</a>
-      <a href="#contact" on:click={() => (isMenuOpen = false)}>Contact</a>
+      <a href="/" class="py-2 hover:text-[#F2D5A0] transition-colors" on:click={() => isMenuOpen = false}>Home</a>
+      <a href="/products" class="py-2 hover:text-[#F2D5A0] transition-colors" on:click={() => isMenuOpen = false}>Products</a>
+      <a href="/about" class="py-2 hover:text-[#F2D5A0] transition-colors" on:click={() => isMenuOpen = false}>About Us</a>
+      <a href="/contact" class="py-2 hover:text-[#F2D5A0] transition-colors" on:click={() => isMenuOpen = false}>Contact</a>
 
-      <!-- Separator line -->
-      <hr class="my-4 border-t border-[#F9F5EF]/60" />
+      <hr class="my-2 border-t border-[#F9F5EF]/40" />
 
-      <!-- Login/Register (no icon) -->
-      <button
-        class="text-sm font-medium text-left hover:text-[#F2D5A0] transition"
-        on:click={() => { onOpenAuth(); isMenuOpen = false; }}
-      >
-        Login / Register
-      </button>
+      {#if user}
+        <div class="py-2 text-sm">
+          Welcome, {user.firstName || user.name || 'User'}!
+          {#if hasPendingRequest}
+            <span class="bg-yellow-500 text-white text-xs px-2 py-1 rounded-full ml-2">Pending</span>
+          {/if}
+        </div>
+        
+        {#if showSellerDashboard}
+          <a href="/seller-dashboard" class="text-sm hover:text-[#F2D5A0] transition-colors py-2" on:click={() => isMenuOpen = false}>
+            Seller Dashboard
+          </a>
+        {/if}
+        
+        {#if showBecomeSeller}
+          <a href="/become-seller" class="text-sm hover:text-[#F2D5A0] transition-colors py-2" on:click={() => isMenuOpen = false}>
+            Become a Seller
+          </a>
+        {/if}
+        
+        {#if showPendingRequest}
+          <a href="/seller-request-status" class="text-sm text-yellow-300 hover:text-yellow-200 transition-colors py-2" on:click={() => isMenuOpen = false}>
+            Seller Request Pending
+          </a>
+        {/if}
+        
+        <a href="/profile" class="text-sm hover:text-[#F2D5A0] transition-colors py-2" on:click={() => isMenuOpen = false}>
+          Profile
+        </a>
+        <button
+          class="text-sm font-medium text-left hover:text-[#F2D5A0] transition-colors py-2"
+          on:click={() => { handleLogout(); isMenuOpen = false; }}
+        >
+          Logout
+        </button>
+      {:else}
+        <button
+          class="text-sm font-medium text-left hover:text-[#F2D5A0] transition-colors py-2"
+          on:click={() => { onOpenAuth(); isMenuOpen = false; }}
+        >
+          Login / Register
+        </button>
+      {/if}
     </div>
   {/if}
 </header>
 
 <style>
   @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(-10px); }
-    to { opacity: 1; transform: translateY(0); }
+    from { 
+      opacity: 0; 
+      transform: translateY(-10px); 
+    }
+    to { 
+      opacity: 1; 
+      transform: translateY(0); 
+    }
   }
+  
   .animate-fadeIn {
     animation: fadeIn 0.3s ease-out forwards;
   }

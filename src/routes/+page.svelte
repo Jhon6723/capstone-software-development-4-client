@@ -8,9 +8,8 @@
   let showWelcome = true;
   let welcomeFadingOut = false;
 
-  $: ({ userRole } = data);
+  $: userRole = data?.userRole;
 
-  // Auto-hide welcome message after 8 seconds
   onMount(() => {
     if (!userRole && showWelcome) {
       const timer = setTimeout(() => {
@@ -27,22 +26,18 @@
   }
 </script>
 
-<!-- Hero section with Andean-inspired background -->
 <Hero />
 
-<!-- Product Grid Section -->
 <ProductGrid />
 
-<!-- Subtle help notice for first-time visitors -->
 {#if !userRole && showWelcome}
   <div class:animate-fade-out={welcomeFadingOut} 
-    class="fixed bottom-6 right-6 bg-gradient-to-br from-[#8C3B0E] to-[#6B2E0E] text-[#F9F5EF] px-5 py-4 rounded-lg shadow-xl text-sm max-w-xs {
+    class="fixed bottom-6 right-6 bg-gradient-to-br from-[#8C3B0E] to-[#6B2E0E] text-[#F9F5EF] px-5 py-4 rounded-lg shadow-xl text-sm max-w-xs z-40 {
       welcomeFadingOut ? 'animate-fade-out' : 'animate-fade-in'
     }">
     <button
       on:click={handleCloseWelcome}
       class="absolute top-2 right-2 text-[#F2D5A0] hover:text-[#F9F5EF] transition-colors"
-      aria-label="Close"
     >
       ✕
     </button>

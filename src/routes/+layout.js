@@ -1,16 +1,13 @@
-import { auth } from '$lib/firebase';
-import { onAuthStateChanged } from 'firebase/auth';
-
-/** @type {import('./$types').LayoutLoad} */
-export function load() {
-  return new Promise((resolve) => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      unsubscribe();
-      resolve({
-        userRole: user ? (user.email?.endsWith('@admin.com') ? 'admin' : 'user') : null,
-        isSeller: user?.isSeller || false,
-        userId: user?.uid || null,
-      });
-    });
-  });
+// Este archivo puede estar vacío o contener lógica de layout
+export function load({ data }) {
+  const user = data?.user || null;
+  const userRole = data?.userRole || null;
+  const isSellerPending = data?.isSellerPending || false;
+  
+  return {
+    user,
+    userRole,
+    isSellerPending,
+    isSeller: userRole === 'seller' && !isSellerPending
+  };
 }
