@@ -1,6 +1,6 @@
 <script>
   import { fade, scale } from 'svelte/transition';
-  import { signInWithPopup, sendPasswordResetEmail } from 'firebase/auth';
+  import { signInWithPopup } from 'firebase/auth';
   import { auth, googleProvider, facebookProvider } from '$lib/firebase';
   import logo from '$lib/assets/logo.png';
   import { onMount } from 'svelte';
@@ -181,6 +181,8 @@
     isLoading = true;
 
     try {
+      console.log('🔐 Starting login process...', { email: email.trim() });
+
       const response = await fetch(`${API_URL}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -188,6 +190,7 @@
       });
 
       const data = await response.json();
+      console.log('🔐 Login API response:', { status: response.status, data });
 
       if (!response.ok) {
         throw new Error(data.message || `Login failed: ${response.status}`);
@@ -197,31 +200,37 @@
 
       // Store token and user data
       if (data.data?.token) {
-      localStorage.setItem('jwt_token', data.data.token);
-      
-      // Asegurar que el rol esté incluido en el objeto user
-      const userData = {
-        ...data.data.user,
-        role: data.data.user.role // Asegurar que viene del backend
-      };
-      localStorage.setItem('user', JSON.stringify(userData));
-      
-      // DEBUG: Verificar datos guardados
-      console.log('🔐 AUTH DEBUG - User saved to localStorage:');
-      console.log('Role:', data.data.user?.role);
-      console.log('Full user object:', data.data.user);
-      
-      // EMITIR EVENTO para notificar al layout
-      dispatch('userLoggedIn', { user: userData });
-      
-      // Disparar evento global para actualizar todos los componentes
-      window.dispatchEvent(new CustomEvent('userAuthChange'));
-    }
+        localStorage.setItem('jwt_token', data.data.token);
+        
+        // Asegurar que el rol esté incluido en el objeto user
+        const userData = {
+          ...data.data.user,
+          role: data.data.user.role // Asegurar que viene del backend
+        };
+        localStorage.setItem('user', JSON.stringify(userData));
+        
+        // DEBUG: Verificar datos guardados
+        console.log('🔐 AUTH DEBUG - User saved to localStorage:');
+        console.log('Role:', data.data.user?.role);
+        console.log('Full user object:', data.data.user);
+        console.log('🔐 Token saved:', data.data.token ? 'YES' : 'NO');
+        
+        // EMITIR EVENTO para notificar al layout
+        console.log('🔐 Dispatching userLoggedIn event...');
+        dispatch('userLoggedIn', { user: userData });
+        
+        // Disparar evento global para actualizar todos los componentes
+        window.dispatchEvent(new CustomEvent('userAuthChange'));
+      }
 
-      // Close modal after success
+      // Close modal after success - aumentar el tiempo para debugging
+      console.log('🔐 Closing modal in 2 seconds...');
       setTimeout(() => {
+        console.log('🔐 Closing modal now');
         onClose();
-      }, 1500);
+        // Forzar recarga del estado
+        window.dispatchEvent(new Event('storage'));
+      }, 2000);
 
     } catch (err) {
       console.error('❌ Login error:', err);
@@ -242,41 +251,70 @@
     isLoading = true;
 
     try {
+      console.log(`🔐 Starting ${provider} authentication...`);
+      
+      // Usar signInWithPopup directamente
+      const { signInWithPopup } = await import('firebase/auth');
       const authProvider = provider === 'google' ? googleProvider : facebookProvider;
+      
       const result = await signInWithPopup(auth, authProvider);
       const user = result.user;
+
+      console.log(`✅ ${provider} authentication successful:`, user.email);
+      console.log(`🔐 Firebase user:`, user);
 
       // Show role selection modal
       tempRole = '';
       showRoleModal = true;
 
-      // Wait for role selection
-      await new Promise((resolve) => {
+      console.log('🔐 Waiting for role selection...');
+
+      // Wait for role selection with timeout
+      const roleSelected = await new Promise((resolve) => {
         const checkRole = setInterval(() => {
           if (tempRole) {
             clearInterval(checkRole);
-            resolve();
+            resolve(true);
           }
         }, 100);
+        
+        // Timeout after 30 seconds
+        setTimeout(() => {
+          clearInterval(checkRole);
+          resolve(false);
+        }, 30000);
       });
 
-      if (!tempRole) {
-        showMessage('Role selection cancelled.', 'error');
+      if (!roleSelected || !tempRole) {
+        showMessage('Role selection cancelled or timed out.', 'error');
         return;
       }
 
-      const firebaseToken = await user.getIdToken();
+      console.log(`🔐 Role selected: ${tempRole}`);
+      console.log('🔐 Getting Firebase ID token...');
 
+      // Get Firebase token
+      const firebaseToken = await user.getIdToken();
+      console.log('🔐 Firebase token obtained, length:', firebaseToken.length);
+
+      console.log('🔐 Sending to backend...', `${API_URL}/api/auth/firebase-login`);
+      
+      // Send to your backend
       const response = await fetch(`${API_URL}/api/auth/firebase-login`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({ 
           firebaseToken,
           role: tempRole 
         }),
       });
 
+      console.log('🔐 Backend response status:', response.status);
+      
       const data = await response.json();
+      console.log('🔐 Backend response data:', data);
 
       if (!response.ok) {
         throw new Error(data.message || `${provider} authentication failed: ${response.status}`);
@@ -284,44 +322,56 @@
 
       showMessage(`${provider} authentication successful!`, 'success');
 
-      // En handleSocialAuth, después de recibir la respuesta del backend:
       if (data.data?.token) {
-      localStorage.setItem('jwt_token', data.data.token);
-      
-      // Asegurar que el rol esté incluido
-      const userData = {
-        ...data.data.user,
-        role: data.data.user.role || tempRole // Usar tempRole como fallback
-      };
-      localStorage.setItem('user', JSON.stringify(userData));
-      
-      // DEBUG: Verificar datos guardados
-      console.log('🔐 AUTH DEBUG - User saved to localStorage (social):');
-      console.log('Role:', data.data.user?.role || tempRole);
-      console.log('Full user object:', data.data.user);
-      
-      // EMITIR EVENTO para notificar al layout
-      dispatch('userLoggedIn', { user: userData });
-      
-      // Disparar evento global para actualizar todos los componentes
-      window.dispatchEvent(new CustomEvent('userAuthChange'));
-    }
+        // Store token and user data
+        localStorage.setItem('jwt_token', data.data.token);
+        
+        const userData = {
+          ...data.data.user,
+          role: data.data.user.role || tempRole
+        };
+        localStorage.setItem('user', JSON.stringify(userData));
+        
+        console.log('🔐 AUTH SUCCESS - User saved to localStorage:');
+        console.log('🔐 Token:', data.data.token ? 'PRESENT' : 'MISSING');
+        console.log('🔐 User role:', data.data.user?.role);
+        console.log('🔐 Full user:', data.data.user);
+        
+        // EMIT EVENT to notify layout
+        console.log('🔐 Dispatching userLoggedIn event...');
+        dispatch('userLoggedIn', { user: userData });
+        
+        // Trigger global event to update all components
+        window.dispatchEvent(new CustomEvent('userAuthChange'));
+        
+        console.log('🔐 Auth completed successfully, closing modal in 1 second...');
+        
+        // Close modal after success
+        setTimeout(() => {
+          console.log('🔐 Closing modal now');
+          onClose();
+          // Force additional update
+          window.dispatchEvent(new Event('storage'));
+        }, 1000);
 
-    setTimeout(() => {
-      onClose();
-    }, 1500);
+      } else {
+        throw new Error('No token received from backend');
+      }
 
     } catch (err) {
       console.error(`❌ ${provider} auth error:`, err);
+      console.error('Error details:', err.message, err.code);
       
-      if (err.code === 'auth/popup-closed-by-user') {
-        showMessage(`${provider} sign-in was cancelled.`, 'error');
-      } else if (err.code === 'auth/popup-blocked') {
-        showMessage('Popup blocked. Please allow popups and try again.', 'error');
-      } else if (err.code === 'auth/account-exists-with-different-credential') {
-        showMessage('An account already exists with this email. Try signing in with a different method.', 'error');
+      if (err.code === 'auth/popup-blocked') {
+        showMessage('Popup blocked. Please allow popups for this site.', 'error');
+      } else if (err.code === 'auth/popup-closed-by-user') {
+        showMessage('Sign-in cancelled by user.', 'error');
+      } else if (err.code === 'auth/network-request-failed') {
+        showMessage('Network error. Please check your connection.', 'error');
       } else if (err.message.includes('Network') || err.message.includes('Failed to fetch')) {
-        showMessage('Network error. Please check your connection and try again.', 'error');
+        showMessage('Cannot connect to server. Please try again later.', 'error');
+      } else if (err.message.includes('No token received')) {
+        showMessage('Authentication failed: No response from server.', 'error');
       } else {
         showMessage(err.message || `${provider} authentication failed.`, 'error');
       }
@@ -431,8 +481,10 @@
 {#if isOpen}
   <div
     class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4"
-    on:click={handleBackdropClick}
+    on:click={handleBackdropClick} 
     transition:fade={{ duration: 250 }}
+    role="dialog" 
+    aria-modal="true"
   >
     <div
       class="bg-white rounded-2xl shadow-2xl w-full max-w-md relative max-h-[90vh] overflow-y-auto"
