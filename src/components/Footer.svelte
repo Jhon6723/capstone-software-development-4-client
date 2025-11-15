@@ -1,5 +1,12 @@
 <script lang="ts">
   import { Facebook, Instagram, Twitter, Youtube, Linkedin } from "lucide-svelte";
+  
+  // Receive user props
+  export let user = null;
+  export let userRole = null;
+  
+  // Reactive variable to display the admin link
+  $: isAdmin = userRole === 'admin';
 </script>
 
 <footer class="bg-[#3B1F0B] text-[#F9F5EF] py-16 px-8">
@@ -25,6 +32,15 @@
         <li><a href="/about" class="hover:text-[#F2D5A0] transition-colors">About Us</a></li>
         <li><a href="/products" class="hover:text-[#F2D5A0] transition-colors">Products</a></li>
         <li><a href="/contact" class="hover:text-[#F2D5A0] transition-colors">Contact</a></li>
+        
+        <!-- Admin Link (only visible to admins) -->
+        {#if isAdmin}
+          <li>
+            <a href="/admin" class="hover:text-[#F2D5A0] transition-colors text-[#F2D5A0] font-semibold">
+              Admin Panel
+            </a>
+          </li>
+        {/if}
       </ul>
     </div>
 
