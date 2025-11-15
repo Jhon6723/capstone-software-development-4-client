@@ -102,7 +102,7 @@
   <slot {data} />
 </main>
 
-<Footer />
+<Footer {user} {userRole} />
 
 {#if showAuthModal}
   <AuthModal 
