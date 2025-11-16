@@ -1,5 +1,4 @@
 <script lang="ts">
-  // Accepts an optional CSS class name for styling the SVG from outside the component
   export let className: string = "";
 </script>
 
@@ -9,6 +8,7 @@
   preserveAspectRatio="xMidYMid slice"
   xmlns="http://www.w3.org/2000/svg"
 >
+
   <defs>
     <!-- Andean-inspired scattered pattern -->
     <pattern id="andean-pattern" x="0" y="0" width="80" height="80" patternUnits="userSpaceOnUse">
