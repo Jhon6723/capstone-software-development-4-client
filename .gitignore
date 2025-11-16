@@ -24,3 +24,9 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 
 package-lock.json
+
+# SSL Certificates
+nginx/certs/
+*.crt
+*.key
+*.pem
