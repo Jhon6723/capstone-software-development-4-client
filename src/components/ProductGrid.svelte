@@ -1,147 +1,219 @@
-<script lang="ts">
-  import { goto } from '$app/navigation';
-
-  const categories = [
+<script>
+  import ProductCard from './ProductCard.svelte';
+  import ProductReviews from './ProductReviews.svelte';
+  
+  export let filters = {}; // Recibe filtros como prop
+  
+  let selectedProduct = null;
+  let isModalOpen = false;
+  
+  const products = [
     {
-      id: 1,
-      image: "https://images.pexels.com/photos/5656671/pexels-photo-5656671.jpeg?_gl=1*14x2dgz*_ga*OTE4NzcwMDIzLjE3NjEwNTM3Mjc.*_ga_8JE65Q40S6*czE3NjE5NjQzNDQkbzIkZzEkdDE3NjE5NjQzNzYkajI4JGwwJGgw",
-      name: "Textiles",
-      description: "Handwoven fabrics made with ancestral techniques and natural dyes."
+      id: '1',
+      image: 'https://images.unsplash.com/photo-1632649027900-389e810204e6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxoYW5kbWFkZSUyMHRleHRpbGUlMjBjcmFmdHxlbnwxfHx8fDE3NjEzMzg3MDB8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral',
+      name: 'Handwoven Textile',
+      price: '$89.00',
+      priceValue: 89,
+      category: 'textiles',
+      description: 'Traditional Andean woven textile with geometric patterns',
+      details: 'Made by skilled artisans from the Andes mountains using ancestral weaving techniques passed down through generations.',
+      sellerId: 'seller123'
     },
     {
-      id: 2,
-      image: "https://images.pexels.com/photos/716107/pexels-photo-716107.jpeg?_gl=1*17co2j1*_ga*OTE4NzcwMDIzLjE3NjEwNTM3Mjc.*_ga_8JE65Q40S6*czE3NjE5NjQzNDQkbzIkZzEkdDE3NjE5NjQ1MDUkajI2JGwwJGgw",
-      name: "Ceramics",
-      description: "Earth and fire blended into timeless pieces of art."
+      id: '2',
+      image: 'https://images.unsplash.com/photo-1760764541302-e3955fbc6b2b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhcnRpc2FuJTIwcG90dGVyeSUyMGNlcmFtaWN8ZW58MXx8fHwxNzYxMzM4NzAwfDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral',
+      name: 'Artisan Ceramic Bowl',
+      price: '$65.00',
+      priceValue: 65,
+      category: 'ceramics',
+      description: 'Hand-thrown ceramic with traditional glaze techniques',
+      details: 'Each piece is uniquely handcrafted using traditional methods that date back centuries in Latin American pottery.',
+      sellerId: 'seller456'
     },
     {
-      id: 3,
-      image: "https://images.pexels.com/photos/34517677/pexels-photo-34517677.jpeg?_gl=1*11md9ph*_ga*OTE4NzcwMDIzLjE3NjEwNTM3Mjc.*_ga_8JE65Q40S6*czE3NjE5NjQzNDQkbzIkZzEkdDE3NjE5NjQ2MTMkajU5JGwwJGgw",
-      name: "Jewelry",
-      description: "Silver and gemstone designs inspired by Andean beauty."
+      id: '3',
+      image: 'https://images.unsplash.com/photo-1572796078439-ad087023b3b9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHx3b3ZlbiUyMGJhc2tldCUyMGhhbmRjcmFmdHxlbnwxfHx8fDE3NjEzMTQ4OTh8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral',
+      name: 'Woven Basket Set',
+      price: '$52.00',
+      priceValue: 52,
+      category: 'natural-fibers',
+      description: 'Natural fiber baskets crafted using ancestral techniques',
+      details: 'Woven from sustainable natural fibers harvested locally, these baskets represent generations of craftsmanship.',
+      sellerId: 'seller789'
     },
     {
-      id: 4,
-      image: "https://images.pexels.com/photos/65280/belts-belt-skin-colors-65280.jpeg?_gl=1*gb8rwt*_ga*OTE4NzcwMDIzLjE3NjEwNTM3Mjc.*_ga_8JE65Q40S6*czE3NjE5NjQzNDQkbzIkZzEkdDE3NjE5NjQ3ODkkajIwJGwwJGgw",
-      name: "Leather Goods",
-      description: "Handcrafted bags and accessories that last a lifetime."
-    },
+      id: '4',
+      image: 'https://images.unsplash.com/photo-1682316967717-16b32a406559?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxsZWF0aGVyJTIwaGFuZG1hZGUlMjBiYWd8ZW58MXx8fHwxNzYxMzM4NzAxfDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral',
+      name: 'Leather Artisan Bag',
+      price: '$125.00',
+      priceValue: 125,
+      category: 'leather',
+      description: 'Hand-stitched leather bag with traditional embossing',
+      details: 'Crafted from premium full-grain leather with intricate embossing patterns inspired by ancient cultural motifs.',
+      sellerId: 'seller101'
+    }
   ];
 
-  // Smooth scroll or redirect depending on current route
-  function goToProducts() {
-    const productsSection = document.querySelector('#products');
-    if (productsSection) {
-      productsSection.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      goto('/products');
+  // Filtrar productos basado en los filtros aplicados
+  $: filteredProducts = products.filter(product => {
+    // Filtro por categoría
+    if (filters.category && product.category !== filters.category) {
+      return false;
     }
+    
+    // Filtro por precio mínimo
+    if (filters.minPrice && product.priceValue < filters.minPrice) {
+      return false;
+    }
+    
+    // Filtro por precio máximo
+    if (filters.maxPrice && product.priceValue > filters.maxPrice) {
+      return false;
+    }
+    
+    return true;
+  });
+
+  function openModal(product) {
+    selectedProduct = product;
+    isModalOpen = true;
+  }
+
+  function closeModal() {
+    isModalOpen = false;
+    selectedProduct = null;
+  }
+
+  function handleBackdropClick(event) {
+    if (event.target === event.currentTarget) {
+      closeModal();
+    }
+  }
+
+  function handleAddToCart(product) {
+    // Disparar evento global para que el Header/carrito lo capture
+    window.dispatchEvent(new CustomEvent('addToCart', {
+      detail: product
+    }));
+  }
+
+  function handleBuyNow(product) {
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (!user) {
+      window.dispatchEvent(new CustomEvent('showAuthModal'));
+      return;
+    }
+    
+    // Lógica directa de compra
+    console.log('Buy now:', product);
+    alert(`Proceeding to checkout for: ${product.name}`);
   }
 </script>
 
-<section
-  class="relative bg-[#F9F5EF] py-24 px-6 text-center text-[#3B1F0B] overflow-hidden"
->
-  <!-- Fondo decorativo -->
-  <div class="absolute inset-0 bg-[url('/patterns/andean-pattern.svg')] opacity-10 bg-repeat"></div>
-
-  <div class="relative z-10 max-w-[1300px] mx-auto">
-    <h2 class="text-4xl md:text-5xl font-['Cormorant_Garamond'] mb-3 text-[#8C3B0E] tracking-wide">
-      Categories
-    </h2>
-
-    <!-- Separador decorativo -->
-    <div class="flex justify-center mb-8">
-      <svg width="140" height="10" viewBox="0 0 140 10" xmlns="http://www.w3.org/2000/svg">
-        <path
-          d="M0 5 L10 0 L20 5 L30 0 L40 5 L50 0 L60 5 L70 0 L80 5 L90 0 L100 5 L110 0 L120 5 L130 0 L140 5"
-          stroke="#8C3B0E"
-          stroke-width="2"
-          fill="none"
-        />
-      </svg>
+<section class="bg-[#F9F5EF] py-20 px-8">
+  <div class="max-w-[1400px] mx-auto">
+    <!-- Contador de productos -->
+    <div class="mb-6 text-gray-600">
+      Showing {filteredProducts.length} of {products.length} products
     </div>
-
-    <!-- Texto introductorio -->
-    <p class="max-w-2xl mx-auto text-[#3B1F0B]/80 font-['Lora'] text-base mb-14">
-      Discover our curated selection of handcrafted pieces that celebrate Andean tradition and artistry.
-    </p>
-
-    <!-- Grid adaptable -->
-    <div
-      class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 px-4 md:px-0 animate-fadeIn"
-    >
-      {#each categories as category, i}
-        <div
-          on:click={goToProducts}
-          class="group relative bg-[#FFF9F0] border border-[#F2D5A0]/40 rounded-2xl overflow-hidden shadow-md 
-                 hover:shadow-2xl hover:border-[#8C3B0E]/60 transition-all duration-500 transform 
-                 hover:-translate-y-2 cursor-pointer animate-slideUp opacity-0"
-          style="animation-delay: {i * 0.15}s"
-        >
-          <!-- Imagen -->
-          <div class="relative overflow-hidden">
-            <img
-              src={category.image}
-              alt={category.name}
-              class="w-full h-72 object-cover rounded-t-2xl group-hover:scale-110 transition-transform duration-700"
-            />
-            <div
-              class="absolute inset-0 bg-gradient-to-t from-[#8C3B0E]/35 via-transparent to-transparent opacity-80 group-hover:opacity-100 transition-opacity"
-            ></div>
-          </div>
-
-          <!-- Contenido -->
-          <div class="p-7 text-left relative">
-            <h3 class="text-2xl font-semibold text-[#8C3B0E] mb-2 font-['Cormorant_Garamond']">
-              {category.name}
-            </h3>
-            <p class="text-[#3B1F0B]/80 text-sm font-['Lora'] leading-relaxed">
-              {category.description}
-            </p>
-
-            <!-- Línea decorativa -->
-            <div class="mt-4 w-20 h-[3px] bg-[#8C3B0E] rounded-full"></div>
-          </div>
-        </div>
+    
+    <!-- Product Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+      {#each filteredProducts as product (product.id)}
+        <ProductCard
+          image={product.image}
+          name={product.name}
+          price={product.price}
+          description={product.description}
+          productId={product.id}
+          sellerId={product.sellerId}
+          onViewDetails={() => openModal(product)}
+          onAddToCart={() => handleAddToCart(product)}
+          onBuyNow={() => handleBuyNow(product)}
+        />
       {/each}
     </div>
-
-    <!-- Botón -->
-    <button
-      on:click={goToProducts}
-      class="mt-16 bg-[#8C3B0E] text-[#F9F5EF] px-10 py-3.5 rounded-full font-['Lora'] 
-             text-sm md:text-base font-medium shadow-md hover:bg-[#A4521E] 
-             transition-transform duration-300 hover:scale-105"
-    >
-      View All Products
-    </button>
   </div>
 </section>
 
-<style>
-  /* Animaciones suaves en todas las pantallas */
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
+<!-- Modal de Detalles del Producto -->
+{#if isModalOpen && selectedProduct}
+  <div 
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm transition-all duration-300"
+    on:click={handleBackdropClick}
+  >
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto transform transition-transform duration-300 scale-100">
+      <div class="flex flex-col md:flex-row">
+        <!-- Image Section -->
+        <div class="md:w-1/2">
+          <img 
+            src={selectedProduct.image} 
+            alt={selectedProduct.name}
+            class="w-full h-64 md:h-full object-cover"
+          />
+        </div>
+        
+        <!-- Content Section -->
+        <div class="md:w-1/2 p-8 flex flex-col">
+          <!-- Close Button -->
+          <button 
+            class="self-end p-2 hover:bg-gray-100 rounded-lg transition-colors duration-200 mb-4"
+            on:click={closeModal}
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M18 6L6 18M6 6l12 12" stroke="#4B5563" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          
+          <!-- Product Info -->
+          <div class="flex-1">
+            <h2 class="text-3xl font-bold text-gray-900 mb-2">{selectedProduct.name}</h2>
+            <p class="text-2xl font-semibold text-[#8C3B0E] mb-4">{selectedProduct.price}</p>
+            <p class="text-gray-600 mb-2 text-lg">{selectedProduct.description}</p>
+            <p class="text-gray-700 mb-6">{selectedProduct.details}</p>
+            
+            <!-- Additional Info -->
+            <div class="space-y-3 mb-8">
+              <div class="flex items-center gap-2">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="#8C3B0E">
+                  <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                </svg>
+                <span class="text-gray-700">Handcrafted by Artisans</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="#8C3B0E">
+                  <path d="M20 12V6a2 2 0 00-2-2H6a2 2 0 00-2 2v6m16 0l-8 4-8-4m16 0H4"/>
+                </svg>
+                <span class="text-gray-700">Free Shipping Worldwide</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Action Buttons -->
+          <div class="flex gap-4 mb-8">
+            <button 
+              on:click={() => handleAddToCart(selectedProduct)}
+              class="flex-1 bg-[#8C3B0E] text-white py-3 px-6 rounded-lg font-semibold hover:bg-[#7A3209] transition-colors duration-200"
+            >
+              Add to Cart
+            </button>
+            <button 
+              on:click={() => handleBuyNow(selectedProduct)}
+              class="flex-1 border-2 border-[#8C3B0E] text-[#8C3B0E] py-3 px-6 rounded-lg font-semibold hover:bg-[#8C3B0E] hover:text-white transition-colors duration-200"
+            >
+              Buy Now
+            </button>
+          </div>
 
-  @keyframes slideUp {
-    from { opacity: 0; transform: translateY(30px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .animate-fadeIn {
-    animation: fadeIn 0.8s ease-out forwards;
-  }
-
-  .animate-slideUp {
-    animation: slideUp 1s ease-out forwards;
-  }
-
-  @media (max-width: 768px) {
-    .group {
-      transform: none !important;
-    }
-  }
-</style>
+          <!-- Reviews Section -->
+          <div class="border-t border-gray-200 pt-6">
+            <ProductReviews 
+              productId={selectedProduct.id} 
+              sellerId={selectedProduct.sellerId} 
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{/if}

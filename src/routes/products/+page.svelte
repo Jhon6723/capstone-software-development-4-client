@@ -1,5 +1,5 @@
 <script>
-  import ProductGrid from '../../components/ProductGridAll.svelte';
+  import ProductGrid from '../../components/ProductGrid.svelte';
   import ProductFilters from '../../components/ProductFilters.svelte';
   
   let activeFilters = {};

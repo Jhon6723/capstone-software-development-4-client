@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import Hero from '../components/Hero.svelte';
-  import ProductGrid from '../components/ProductGrid.svelte';
+  import ProductGrid from '../components/CategoryGrid.svelte';
 
   export let data;
 
