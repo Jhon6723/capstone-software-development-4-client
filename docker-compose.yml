@@ -1,43 +1,36 @@
 version: '3.9'
 
 services:
-  # Servicio de la aplicación web frontend (Svelte)
-  web:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: wasi-frontend
-    expose:
-      - "3000"
-    networks:
-      - front-end
-      - infraestructure_back-end
-    environment:
-      - NODE_ENV=production
-      - VITE_API_URL=http://wasi-backend:3000  # URL del backend
-    restart: unless-stopped
-
-  # Servicio Load Balancer con Nginx y SSL
   lb:
-    image: nginx:alpine
-    container_name: nginx-lb
+    image: nginx:stable
+    container_name: lb
     ports:
+      - "80:80"
       - "443:443"
       - "80:80"  # Opcional: redirigir HTTP a HTTPS
     volumes:
-      # Bind mount para la configuración de Nginx
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      # Bind mount para los certificados SSL
-      - ./nginx/certs:/etc/nginx/certs:ro
-    networks:
-      - front-end
+      - ./certs:/etc/ssl/certs:ro
     depends_on:
       - web
-    restart: unless-stopped
+    networks:
+      - front-end
+      - infraestructure_back-end  
+
+  web:
+    image: nginx:alpine
+    container_name: front-web
+    volumes:
+      - ./dist:/usr/share/nginx/html:ro
+    networks:
+      - front-end
+      - infraestructure_back-end  
 
 # Redes
 networks:
   front-end:
     driver: bridge
+
   infraestructure_back-end:
-    external: true  # Usar la red del backend existente
+    external: true
