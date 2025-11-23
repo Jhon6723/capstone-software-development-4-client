@@ -1,6 +1,8 @@
 <script>
   import logo from '$lib/assets/logo.png';
   import { onMount } from 'svelte';
+  import ShoppingCart from './ShoppingCart.svelte';
+  import { ShoppingBag } from 'lucide-svelte';
   
   export let user = null;
   export let userRole = null;
@@ -9,6 +11,8 @@
   
   let isMenuOpen = false;
   let isUserMenuOpen = false;
+  let isCartOpen = false;
+  let cartItems = [];
 
   // Computed properties basadas en el sistema real del backend
   $: isSeller = userRole === 'seller';
@@ -41,16 +45,56 @@
     }
   }
 
+  function loadCart() {
+    if (typeof window !== 'undefined') {
+      const savedCart = localStorage.getItem('cart');
+      if (savedCart) {
+        cartItems = JSON.parse(savedCart);
+      }
+    }
+  }
+
   onMount(() => {
     loadUserData();
+    loadCart();
+    
+    // Escuchar eventos globales
     window.addEventListener('storage', loadUserData);
     window.addEventListener('userAuthChange', loadUserData);
+    window.addEventListener('addToCart', (event) => {
+      addToCart(event.detail);
+    });
     
     return () => {
       window.removeEventListener('storage', loadUserData);
       window.removeEventListener('userAuthChange', loadUserData);
+      window.removeEventListener('addToCart', () => {});
     };
   });
+
+  function addToCart(product) {
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (!user) {
+      alert('Please log in to add items to your cart');
+      return;
+    }
+
+    const existingItem = cartItems.find(item => item.productId === product.productId);
+    if (existingItem) {
+      existingItem.quantity += 1;
+    } else {
+      cartItems.push({ ...product, quantity: 1 });
+    }
+    saveCart();
+    
+    console.log('✅ Product added to cart:', product.name);
+  }
+
+  function saveCart() {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('cart', JSON.stringify(cartItems));
+    }
+  }
 
   $: if (user && user.role && userRole !== user.role) {
     userRole = user.role;
@@ -63,6 +107,9 @@
   function handleLogout() {
     isUserMenuOpen = false;
     isMenuOpen = false;
+    // Limpiar carrito al hacer logout
+    cartItems = [];
+    localStorage.removeItem('cart');
     onLogout();
   }
 
@@ -108,6 +155,20 @@
 
       <!-- Icons -->
       <div class="flex items-center gap-5 sm:gap-6">
+        <!-- Cart Button -->
+        <button
+          class="p-2 hover:bg-[#7A3209] rounded-lg transition-colors relative"
+          on:click={() => isCartOpen = true}
+          aria-label="Shopping cart"
+        >
+          <ShoppingBag size={22} />
+          {#if cartItems.length > 0}
+            <span class="absolute -top-1 -right-1 bg-[#F2D5A0] text-[#3B1F0B] text-xs w-5 h-5 rounded-full flex items-center justify-center font-medium">
+              {cartItems.length}
+            </span>
+          {/if}
+        </button>
+
         <!-- User Menu (Desktop) -->
         {#if user}
           <div class="hidden md:flex relative">
@@ -211,22 +272,6 @@
           </button>
         {/if}
 
-        <!-- Cart Button -->
-        <button
-          class="p-2 hover:bg-[#7A3209] rounded-lg transition-colors relative"
-          aria-label="Shopping cart"
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-            <path d="M3 3h2l1.5 9h11L21 7H7" stroke="#F9F5EF" stroke-width="1.5"
-              stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="7" cy="19" r="1" fill="#F9F5EF"/>
-            <circle cx="17" cy="19" r="1" fill="#F9F5EF"/>
-          </svg>
-          <span class="absolute -top-1 -right-1 bg-[#F2D5A0] text-[#3B1F0B] text-xs w-5 h-5 rounded-full flex items-center justify-center font-medium">
-            0
-          </span>
-        </button>
-
         <!-- Mobile Menu Button -->
         <button
           class="md:hidden p-2 hover:bg-[#7A3209] rounded-lg transition-colors"
@@ -300,6 +345,12 @@
     </div>
   {/if}
 </header>
+
+<!-- Shopping Cart Component -->
+<ShoppingCart 
+  isOpen={isCartOpen} 
+  onClose={() => isCartOpen = false} 
+/>
 
 <style>
   @keyframes fadeIn {
