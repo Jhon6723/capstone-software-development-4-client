@@ -5,6 +5,7 @@
   import Footer from '../components/Footer.svelte';
   import AuthModal from '../components/AuthModal.svelte';
   import ShoppingCart from '../components/ShoppingCart.svelte';
+  import MessagesModal from '../components/Messaging/MessagesModal.svelte';
   import { onDestroy } from 'svelte';
 
   export let data;
@@ -13,6 +14,7 @@
   let userRole = null;
   let showAuthModal = false;
   let showCart = false;
+  let showMessagesModal = false;
 
   // Función para cargar datos del usuario
   function loadUserData() {
@@ -47,6 +49,10 @@
     
     window.addEventListener('showCart', () => {
       showCart = true;
+    });
+
+    window.addEventListener('showMessages', () => {
+      showMessagesModal = true;
     });
   }
 
@@ -86,6 +92,10 @@
     showCart = false;
   }
 
+  function handleCloseMessages() {
+    showMessagesModal = false;
+  }
+
   function handleLogout() {
     user = null;
     userRole = null;
@@ -105,6 +115,7 @@
       window.removeEventListener('storage', loadUserData);
       window.removeEventListener('showAuthModal', () => {});
       window.removeEventListener('showCart', () => {});
+      window.removeEventListener('showMessages', () => {});
     });
   }
 </script>
@@ -134,5 +145,14 @@
   <ShoppingCart 
     isOpen={showCart} 
     onClose={handleCloseCart}
+  />
+{/if}
+
+{#if showMessagesModal}
+  <MessagesModal 
+    isOpen={showMessagesModal} 
+    onClose={handleCloseMessages}
+    {user}
+    {userRole}
   />
 {/if}

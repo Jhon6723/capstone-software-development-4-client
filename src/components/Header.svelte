@@ -3,6 +3,8 @@
   import { onMount } from 'svelte';
   import ShoppingCart from './ShoppingCart.svelte';
   import { ShoppingBag } from 'lucide-svelte';
+  import MessagesIcon from './Messaging/MessagesIcon.svelte';
+  import MessagesModal from './Messaging/MessagesModal.svelte';
   
   export let user = null;
   export let userRole = null;
@@ -12,7 +14,9 @@
   let isMenuOpen = false;
   let isUserMenuOpen = false;
   let isCartOpen = false;
+  let isMessagesOpen = false;
   let cartItems = [];
+  let unreadMessagesCount = 0;
 
   // Computed properties basadas en el sistema real del backend
   $: isSeller = userRole === 'seller';
@@ -54,9 +58,16 @@
     }
   }
 
+  function loadUnreadCount() {
+    // Esto normalmente se cargaría desde tu API
+    // Por ahora, lo dejamos en 0 y se actualizará mediante eventos
+    unreadMessagesCount = 0;
+  }
+
   onMount(() => {
     loadUserData();
     loadCart();
+    loadUnreadCount();
     
     // Escuchar eventos globales
     window.addEventListener('storage', loadUserData);
@@ -64,11 +75,17 @@
     window.addEventListener('addToCart', (event) => {
       addToCart(event.detail);
     });
+    window.addEventListener('newMessage', loadUnreadCount);
+    window.addEventListener('showMessages', () => {
+      isMessagesOpen = true;
+    });
     
     return () => {
       window.removeEventListener('storage', loadUserData);
       window.removeEventListener('userAuthChange', loadUserData);
       window.removeEventListener('addToCart', () => {});
+      window.removeEventListener('newMessage', loadUnreadCount);
+      window.removeEventListener('showMessages', () => {});
     };
   });
 
@@ -107,6 +124,7 @@
   function handleLogout() {
     isUserMenuOpen = false;
     isMenuOpen = false;
+    isMessagesOpen = false;
     // Limpiar carrito al hacer logout
     cartItems = [];
     localStorage.removeItem('cart');
@@ -169,6 +187,14 @@
           {/if}
         </button>
 
+        <!-- Messages Button -->
+        {#if user}
+          <MessagesIcon 
+            {unreadMessagesCount} 
+            on:click={() => isMessagesOpen = true}
+          />
+        {/if}
+
         <!-- User Menu (Desktop) -->
         {#if user}
           <div class="hidden md:flex relative">
@@ -230,6 +256,22 @@
                     Seller Request Pending
                   </button>
                 {/if}
+
+                <!-- Messages -->
+                <button
+                  on:click={() => { isMessagesOpen = true; isUserMenuOpen = false; }}
+                  class="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100 transition-colors flex items-center gap-2"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                  </svg>
+                  Messages
+                  {#if unreadMessagesCount > 0}
+                    <span class="bg-[#8C3B0E] text-white text-xs px-2 py-1 rounded-full ml-auto">
+                      {unreadMessagesCount}
+                    </span>
+                  {/if}
+                </button>
 
                 <!-- Profile -->
                 <button
@@ -307,6 +349,22 @@
           {/if}
         </div>
         
+        <!-- Messages in Mobile Menu -->
+        <button
+          class="text-left py-2 hover:text-[#F2D5A0] transition-colors flex items-center gap-3"
+          on:click={() => { isMessagesOpen = true; isMenuOpen = false; }}
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+          </svg>
+          Messages
+          {#if unreadMessagesCount > 0}
+            <span class="bg-[#F2D5A0] text-[#3B1F0B] text-xs px-2 py-1 rounded-full ml-auto">
+              {unreadMessagesCount}
+            </span>
+          {/if}
+        </button>
+        
         {#if showSellerDashboard}
           <a href="/seller-dashboard" class="text-sm hover:text-[#F2D5A0] transition-colors py-2" on:click={() => isMenuOpen = false}>
             Seller Dashboard
@@ -350,6 +408,14 @@
 <ShoppingCart 
   isOpen={isCartOpen} 
   onClose={() => isCartOpen = false} 
+/>
+
+<!-- Messages Modal Component -->
+<MessagesModal 
+  isOpen={isMessagesOpen} 
+  onClose={() => isMessagesOpen = false}
+  {user}
+  {userRole}
 />
 
 <style>
