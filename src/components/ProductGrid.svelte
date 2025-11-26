@@ -2,11 +2,17 @@
   import ProductCard from './ProductCard.svelte';
   import ProductReviews from './ProductReviews.svelte';
   import StartConversationButton from './Messaging/StartConversationButton.svelte';
+  import { onMount } from 'svelte';
+  import no_image from '$lib/assets/no_image.png';
   
   export let filters = {}; // Recibe filtros como prop
   
   let selectedProduct = null;
   let isModalOpen = false;
+  let products = [];
+  let isLoading = true;
+  let error = null;
+  let pagination = {};
   let user = null;
   let userRole = null;
   
@@ -25,99 +31,89 @@
       }
     }
   }
-  
-  // Datos de ejemplo para vendedores (en un caso real, esto vendría de tu API)
+
+  // Función para cargar productos desde la API
+  async function fetchProducts(filters = {}) {
+    try {
+      isLoading = true;
+      error = null;
+      
+      // Construir query parameters basados en los filtros
+      const params = new URLSearchParams({
+        page: '1',
+        limit: '24',
+        skip: '0',
+        sortBy: 'price',
+        order: 'asc',
+        ...(filters.minPrice && { minPrice: filters.minPrice.toString() }),
+        ...(filters.maxPrice && { maxPrice: filters.maxPrice.toString() }),
+        ...(filters.category && { category: filters.category })
+      });
+
+      const response = await fetch(`http://localhost:3000/api/products?${params}`, {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      products = data.data.map(product => ({
+        id: product._id,
+        image: product.images && product.images.length > 0 ? product.images[0] : no_image,
+        name: product.name,
+        price: `$${product.price.toFixed(2)}`,
+        priceValue: product.price,
+        category: product.category,
+        description: product.description,
+        details: product.description,
+        stock: product.stock,
+        isActive: product.isActive,
+        sellerId: product.createdBy // Usar createdBy como sellerId
+      }));
+      
+      pagination = data.pagination;
+      
+    } catch (err) {
+      console.error('Error fetching products:', err);
+      error = err.message;
+      products = [];
+    } finally {
+      isLoading = false;
+    }
+  }
+
+  // Datos de ejemplo para vendedores
   const sellers = {
-    'seller123': {
-      _id: 'seller123',
-      firstName: 'María',
-      lastName: 'Gonzales',
-      email: 'maria@artesania.com',
-      role: 'seller'
-    },
-    'seller456': {
-      _id: 'seller456',
-      firstName: 'Carlos',
-      lastName: 'Rodríguez',
-      email: 'carlos@ceramica.com',
-      role: 'seller'
-    },
-    'seller789': {
-      _id: 'seller789',
-      firstName: 'Ana',
-      lastName: 'Martínez',
-      email: 'ana@tejidos.com',
-      role: 'seller'
-    },
-    'seller101': {
-      _id: 'seller101',
-      firstName: 'José',
-      lastName: 'López',
-      email: 'jose@cuero.com',
+    '690b79e0643e644fd0be2ddb': {
+      _id: '690b79e0643e644fd0be2ddb',
+      firstName: 'Artisan',
+      lastName: 'Seller',
+      email: 'artisan@example.com',
       role: 'seller'
     }
+    // Puedes expandir esto con más vendedores según necesites
   };
-  
-  const products = [
-    {
-      id: '1',
-      image: 'https://images.unsplash.com/photo-1632649027900-389e810204e6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxoYW5kbWFkZSUyMHRleHRpbGUlMjBjcmFmdHxlbnwxfHx8fDE3NjEzMzg3MDB8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral',
-      name: 'Handwoven Textile',
-      price: '$89.00',
-      priceValue: 89,
-      category: 'textiles',
-      description: 'Traditional Andean woven textile with geometric patterns',
-      details: 'Made by skilled artisans from the Andes mountains using ancestral weaving techniques passed down through generations.',
-      sellerId: 'seller123'
-    },
-    {
-      id: '2',
-      image: 'https://images.unsplash.com/photo-1760764541302-e3955fbc6b2b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhcnRpc2FuJTIwcG90dGVyeSUyMGNlcmFtaWN8ZW58MXx8fHwxNzYxMzM4NzAwfDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral',
-      name: 'Artisan Ceramic Bowl',
-      price: '$65.00',
-      priceValue: 65,
-      category: 'ceramics',
-      description: 'Hand-thrown ceramic with traditional glaze techniques',
-      details: 'Each piece is uniquely handcrafted using traditional methods that date back centuries in Latin American pottery.',
-      sellerId: 'seller456'
-    },
-    {
-      id: '3',
-      image: 'https://images.unsplash.com/photo-1572796078439-ad087023b3b9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHx3b3ZlbiUyMGJhc2tldCUyMGhhbmRjcmFmdHxlbnwxfHx8fDE3NjEzMTQ4OTh8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral',
-      name: 'Woven Basket Set',
-      price: '$52.00',
-      priceValue: 52,
-      category: 'natural-fibers',
-      description: 'Natural fiber baskets crafted using ancestral techniques',
-      details: 'Woven from sustainable natural fibers harvested locally, these baskets represent generations of craftsmanship.',
-      sellerId: 'seller789'
-    },
-    {
-      id: '4',
-      image: 'https://images.unsplash.com/photo-1682316967717-16b32a406559?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxsZWF0aGVyJTIwaGFuZG1hZGUlMjBiYWd8ZW58MXx8fHwxNzYxMzM4NzAxfDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral',
-      name: 'Leather Artisan Bag',
-      price: '$125.00',
-      priceValue: 125,
-      category: 'leather',
-      description: 'Hand-stitched leather bag with traditional embossing',
-      details: 'Crafted from premium full-grain leather with intricate embossing patterns inspired by ancient cultural motifs.',
-      sellerId: 'seller101'
-    }
-  ];
 
   // Filtrar productos basado en los filtros aplicados
   $: filteredProducts = products.filter(product => {
-    // Filtro por categoría
+    
+    // Filtro por categoría (si no se está filtrando por backend)
     if (filters.category && product.category !== filters.category) {
       return false;
     }
     
-    // Filtro por precio mínimo
+    // Filtro por precio mínimo (si no se está filtrando por backend)
     if (filters.minPrice && product.priceValue < filters.minPrice) {
       return false;
     }
     
-    // Filtro por precio máximo
+    // Filtro por precio máximo (si no se está filtrando por backend)
     if (filters.maxPrice && product.priceValue > filters.maxPrice) {
       return false;
     }
@@ -148,62 +144,108 @@
 
   function handleAddToCart(product) {
     // Disparar evento global para que el Header/carrito lo capture
-    window.dispatchEvent(new CustomEvent('addToCart', {
-      detail: product
-    }));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('addToCart', {
+        detail: product
+      }));
+    }
   }
 
   function handleBuyNow(product) {
-    const user = JSON.parse(localStorage.getItem('user') || 'null');
-    if (!user) {
-      window.dispatchEvent(new CustomEvent('showAuthModal'));
-      return;
+    if (typeof window !== 'undefined') {
+      const user = JSON.parse(localStorage.getItem('user') || 'null');
+      if (!user) {
+        window.dispatchEvent(new CustomEvent('showAuthModal'));
+        return;
+      }
+      
+      // Lógica directa de compra
+      console.log('Buy now:', product);
+      alert(`Proceeding to checkout for: ${product.name}`);
     }
-    
-    // Lógica directa de compra
-    console.log('Buy now:', product);
-    alert(`Proceeding to checkout for: ${product.name}`);
   }
 
-  // Cargar datos del usuario al inicializar
-  import { onMount } from 'svelte';
+  // Cargar productos cuando el componente se monta
   onMount(() => {
+    fetchProducts();
     loadUserData();
     
     // Escuchar cambios en el usuario
-    window.addEventListener('userAuthChange', loadUserData);
-    window.addEventListener('storage', loadUserData);
+    if (typeof window !== 'undefined') {
+      window.addEventListener('userAuthChange', loadUserData);
+      window.addEventListener('storage', loadUserData);
+    }
     
     return () => {
-      window.removeEventListener('userAuthChange', loadUserData);
-      window.removeEventListener('storage', loadUserData);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('userAuthChange', loadUserData);
+        window.removeEventListener('storage', loadUserData);
+      }
     };
   });
+
+  // Reactividad: cuando cambian los filtros, recargar productos
+  $: {
+    if (filters) {
+      fetchProducts(filters);
+    }
+  }
 </script>
 
 <section class="bg-[#F9F5EF] py-20 px-8">
   <div class="max-w-[1400px] mx-auto">
-    <!-- Contador de productos -->
-    <div class="mb-6 text-gray-600">
-      Showing {filteredProducts.length} of {products.length} products
-    </div>
-    
-    <!-- Product Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-      {#each filteredProducts as product (product.id)}
-        <ProductCard
-          image={product.image}
-          name={product.name}
-          price={product.price}
-          description={product.description}
-          productId={product.id}
-          sellerId={product.sellerId}
-          onViewDetails={() => openModal(product)}
-          onAddToCart={() => handleAddToCart(product)}
-          onBuyNow={() => handleBuyNow(product)}
-        />
-      {/each}
-    </div>
+    {#if isLoading}
+      <!-- Loading state -->
+      <div class="text-center py-8">
+        <div class="animate-pulse text-[#8C3B0E]">Loading products...</div>
+      </div>
+    {:else if error}
+      <!-- Error state -->
+      <div class="text-center py-8 text-red-600">
+        Error: {error}
+        <button 
+          on:click={() => fetchProducts(filters)}
+          class="ml-4 bg-[#8C3B0E] text-white px-4 py-2 rounded-lg hover:bg-[#7A3209] transition-colors"
+        >
+          Retry
+        </button>
+      </div>
+    {:else}
+      <!-- Contador de productos -->
+      <div class="mb-6 text-gray-600">
+        Showing {filteredProducts.length} of {pagination.total || products.length} products
+      </div>
+      
+      <!-- Product Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        {#each filteredProducts as product (product.id)}
+          <ProductCard
+            image={product.image}
+            name={product.name}
+            price={product.price}
+            description={product.description}
+            productId={product.id}
+            sellerId={product.sellerId}
+            onViewDetails={() => openModal(product)}
+            onAddToCart={() => handleAddToCart(product)}
+            onBuyNow={() => handleBuyNow(product)}
+          />
+        {/each}
+      </div>
+
+      <!-- Empty state -->
+      {#if filteredProducts.length === 0}
+        <div class="text-center py-12">
+          <p class="text-gray-600 text-lg">No products found matching your criteria.</p>
+          <button 
+            on:click={() => fetchProducts({})}
+            class="mt-4 bg-[#8C3B0E] text-white px-6 py-2 rounded-lg hover:bg-[#7A3209] transition-colors"
+          >
+            Clear Filters
+          </button>
+        </div>
+      {/if}
+    {/if}
   </div>
 </section>
 
@@ -242,6 +284,11 @@
             <p class="text-2xl font-semibold text-[#8C3B0E] mb-4">{selectedProduct.price}</p>
             <p class="text-gray-600 mb-2 text-lg">{selectedProduct.description}</p>
             <p class="text-gray-700 mb-6">{selectedProduct.details}</p>
+            
+            <!-- Stock information -->
+            <div class="mb-4">
+              <span class="text-sm text-gray-600">Stock: {selectedProduct.stock} units</span>
+            </div>
             
             <!-- Información del Vendedor -->
             {#if selectedSeller}
@@ -309,7 +356,9 @@
               <button
                 on:click={() => {
                   closeModal();
-                  window.dispatchEvent(new CustomEvent('showAuthModal'));
+                  if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('showAuthModal'));
+                  }
                 }}
                 class="w-full bg-gray-100 text-gray-700 py-3 px-6 rounded-lg font-semibold hover:bg-gray-200 transition-colors duration-200 flex items-center justify-center gap-2"
               >

@@ -59,8 +59,6 @@
   }
 
   function loadUnreadCount() {
-    // Esto normalmente se cargaría desde tu API
-    // Por ahora, lo dejamos en 0 y se actualizará mediante eventos
     unreadMessagesCount = 0;
   }
 
