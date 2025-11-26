@@ -1,6 +1,8 @@
 <script>
   import { fade, scale } from 'svelte/transition';
-  import { createEventDispatcher, onMount } from 'svelte';
+  import { createEventDispatcher, onMount, onDestroy } from 'svelte';
+  import { webSocketService, isConnected, connectionError } from '$lib/websocket';
+  import { conversations, unreadMessages } from '$lib/stores';
   
   export let isOpen = false;
   export let onClose = () => {};
@@ -9,13 +11,18 @@
   
   const dispatch = createEventDispatcher();
   
-  let conversations = [];
+  let currentConversations = [];
   let selectedConversation = null;
   let messages = [];
   let newMessage = '';
   let isLoading = false;
 
-  // Datos de ejemplo (en un caso real, esto vendría de tu API)
+  // Suscribirse a los stores
+  const unsubscribeConvos = conversations.subscribe(convos => {
+    currentConversations = convos;
+  });
+
+  // Datos de ejemplo (se mantienen como fallback)
   const exampleConversations = [
     {
       _id: 'conv1',
@@ -59,41 +66,70 @@
   ];
 
   function loadConversations() {
-    // Simular carga de conversaciones
-    conversations = exampleConversations;
+    // Si no hay conversaciones en el store, usar las de ejemplo
+    if (currentConversations.length === 0) {
+      conversations.set(exampleConversations);
+    }
   }
 
   function loadMessages(conversationId) {
-    // Simular carga de mensajes
-    selectedConversation = exampleConversations.find(conv => conv._id === conversationId);
+    // Simular carga de mensajes (esto se reemplazará con llamadas reales a la API)
+    selectedConversation = currentConversations.find(conv => conv._id === conversationId);
+    
+    // Unirse a la conversación via WebSocket si está conectado
+    if (selectedConversation && $isConnected) {
+      webSocketService.joinConversation(selectedConversation._id);
+    }
+    
+    // Usar mensajes de ejemplo por ahora
     messages = exampleMessages;
   }
 
   async function sendMessage() {
-    if (!newMessage.trim() || !selectedConversation) return;
+    if (!newMessage.trim() || !selectedConversation || !user) return;
     
-    // Simular envío de mensaje
-    const newMsg = {
-      _id: 'msg' + Date.now(),
+    const messageData = {
+      conversationId: selectedConversation._id,
       content: newMessage.trim(),
-      sender: { 
-        _id: user?._id, 
-        firstName: 'You', 
-        lastName: '' 
-      },
-      createdAt: new Date()
+      senderId: user._id,
+      timestamp: new Date().toISOString()
     };
-    
-    messages = [...messages, newMsg];
-    newMessage = '';
-    
-    // Scroll to bottom
-    setTimeout(() => {
-      const messagesContainer = document.querySelector('.messages-container');
-      if (messagesContainer) {
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+    try {
+      // Intentar enviar via WebSocket si está conectado
+      if ($isConnected) {
+        webSocketService.sendMessage(messageData);
       }
-    }, 100);
+      
+      // Agregar mensaje localmente inmediatamente (optimistic update)
+      const newMsg = {
+        _id: 'msg' + Date.now(),
+        content: newMessage.trim(),
+        sender: { 
+          _id: user._id, 
+          firstName: 'You', 
+          lastName: '' 
+        },
+        createdAt: new Date(),
+        status: $isConnected ? 'sent' : 'sending'
+      };
+      
+      messages = [...messages, newMsg];
+      newMessage = '';
+      
+      // Scroll to bottom
+      setTimeout(() => {
+        const messagesContainer = document.querySelector('.messages-container');
+        if (messagesContainer) {
+          messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+      }, 100);
+      
+    } catch (error) {
+      console.error('Error enviando mensaje:', error);
+      // Mostrar error al usuario
+      alert('Error al enviar mensaje. Intenta nuevamente.');
+    }
   }
 
   function getOtherUser(conversation) {
@@ -118,9 +154,50 @@
     }
   }
 
+  // Manejar mensajes entrantes via WebSocket
+  function handleIncomingMessage(event) {
+    const message = event.detail;
+    
+    // Si el mensaje es para la conversación actual, agregarlo
+    if (selectedConversation && message.conversationId === selectedConversation._id) {
+      const newMsg = {
+        _id: message._id || 'msg-' + Date.now(),
+        content: message.content,
+        sender: message.senderId === user._id 
+          ? { _id: user._id, firstName: 'You', lastName: '' }
+          : getOtherUser(selectedConversation),
+        createdAt: new Date(message.timestamp)
+      };
+      
+      messages = [...messages, newMsg];
+      
+      // Scroll to bottom
+      setTimeout(() => {
+        const messagesContainer = document.querySelector('.messages-container');
+        if (messagesContainer) {
+          messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+      }, 100);
+    }
+  }
+
   onMount(() => {
     document.addEventListener('keydown', handleKeydown);
-    return () => document.removeEventListener('keydown', handleKeydown);
+    window.addEventListener('newMessage', handleIncomingMessage);
+    
+    return () => {
+      document.removeEventListener('keydown', handleKeydown);
+      window.removeEventListener('newMessage', handleIncomingMessage);
+    };
+  });
+
+  onDestroy(() => {
+    unsubscribeConvos();
+    
+    // Salir de la conversación actual si existe
+    if (selectedConversation && $isConnected) {
+      webSocketService.leaveConversation(selectedConversation._id);
+    }
   });
 
   $: if (isOpen && user) {
@@ -129,6 +206,13 @@
 
   $: if (selectedConversation && isOpen) {
     loadMessages(selectedConversation._id);
+  }
+
+  $: if (!isOpen) {
+    // Salir de la conversación cuando se cierra el modal
+    if (selectedConversation && $isConnected) {
+      webSocketService.leaveConversation(selectedConversation._id);
+    }
   }
 </script>
 
@@ -155,6 +239,21 @@
         </svg>
       </button>
 
+      <!-- WebSocket Status Indicator -->
+      <div class="absolute top-4 left-4 z-10">
+        {#if $isConnected}
+          <div class="flex items-center gap-2 bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm">
+            <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+            <span>Conectado</span>
+          </div>
+        {:else}
+          <div class="flex items-center gap-2 bg-red-100 text-red-700 px-3 py-1 rounded-full text-sm">
+            <div class="w-2 h-2 bg-red-500 rounded-full"></div>
+            <span>Desconectado</span>
+          </div>
+        {/if}
+      </div>
+
       <div class="flex flex-1 overflow-hidden">
         <!-- Conversations sidebar -->
         <div class="w-1/3 border-r border-gray-200 flex flex-col">
@@ -163,13 +262,13 @@
           </div>
           
           <div class="flex-1 overflow-y-auto">
-            {#if conversations.length === 0}
+            {#if currentConversations.length === 0}
               <div class="p-4 text-center text-gray-500">
                 <p>No conversations yet</p>
                 <p class="text-sm mt-2">Start a conversation from a product page!</p>
               </div>
             {:else}
-              {#each conversations as conversation}
+              {#each currentConversations as conversation}
                 <button
                   class="w-full p-4 border-b border-gray-100 hover:bg-gray-50 transition-colors text-left {selectedConversation?._id === conversation._id ? 'bg-[#8C3B0E]/10' : ''}"
                   on:click={() => selectedConversation = conversation}
@@ -220,6 +319,9 @@
                   </h3>
                   <p class="text-sm text-gray-500">
                     {userRole === 'seller' ? 'Customer' : 'Seller'}
+                    {#if !$isConnected}
+                      <span class="text-red-500 ml-2">(Offline)</span>
+                    {/if}
                   </p>
                 </div>
               </div>
@@ -238,6 +340,9 @@
                       <p class="text-sm">{message.content}</p>
                       <p class="text-xs opacity-70 mt-1">
                         {new Date(message.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                        {#if message.status === 'sending'}
+                          <span class="italic"> (enviando...)</span>
+                        {/if}
                       </p>
                     </div>
                   </div>
@@ -253,15 +358,25 @@
                   bind:value={newMessage}
                   placeholder="Type your message..."
                   class="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#8C3B0E] focus:border-transparent"
+                  disabled={!$isConnected}
                 />
                 <button
                   type="submit"
-                  disabled={!newMessage.trim()}
+                  disabled={!newMessage.trim() || !$isConnected}
                   class="bg-[#8C3B0E] text-white px-4 py-2 rounded-lg hover:bg-[#7A3209] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
-                  Send
+                  {#if $isConnected}
+                    Send
+                  {:else}
+                    Offline
+                  {/if}
                 </button>
               </form>
+              {#if !$isConnected}
+                <p class="text-xs text-red-500 mt-2">
+                  No estás conectado. Los mensajes se enviarán cuando se restablezca la conexión.
+                </p>
+              {/if}
             </div>
           {:else}
             <!-- Empty state -->
