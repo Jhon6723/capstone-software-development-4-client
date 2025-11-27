@@ -4,6 +4,7 @@
   import { goto } from '$app/navigation';
   import { user } from '$lib/stores';
   import { webSocketService } from '$lib/websocket';
+  import { browser } from '$app/environment';
   import Header from '../components/Header.svelte';
   import Footer from '../components/Footer.svelte';
   import AuthModal from '../components/AuthModal.svelte';
@@ -55,6 +56,8 @@
 
   // Cargar datos iniciales
   onMount(() => {
+    if (!browser) return;
+
     loadUserData();
 
     // Escuchar cambios en localStorage
@@ -79,6 +82,7 @@
   });
 
   onDestroy(() => {
+    if (!browser) return;
     // Limpiar event listeners
     window.removeEventListener('storage', loadUserData);
     window.removeEventListener('showAuthModal', () => {});

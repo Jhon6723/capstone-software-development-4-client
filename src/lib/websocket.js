@@ -2,6 +2,7 @@
 import { io } from 'socket.io-client';
 import { writable, get } from 'svelte/store';
 import { conversations, unreadMessages } from './stores.js';
+import { browser } from '$app/environment';
 
 // Stores para el estado de WebSocket
 export const socket = writable(null);
@@ -20,6 +21,8 @@ class WebSocketService {
 
   connect(token) {
     try {
+      if (!browser) return;
+
       // Desconectar si ya existe una conexión
       if (this.socket) {
         this.disconnect();
@@ -76,6 +79,7 @@ class WebSocketService {
   }
 
   disconnect() {
+    if (!browser) return;
     if (this.socket) {
       console.log('🔌 Desconectando WebSocket...');
       this.socket.disconnect();
