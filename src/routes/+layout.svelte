@@ -1,45 +1,66 @@
 <script>
+  import { onMount, onDestroy } from 'svelte';
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
+  import { user } from '$lib/stores';
+  import { webSocketService } from '$lib/websocket';
+  import { browser } from '$app/environment';
   import Header from '../components/Header.svelte';
   import Footer from '../components/Footer.svelte';
   import AuthModal from '../components/AuthModal.svelte';
   import ShoppingCart from '../components/ShoppingCart.svelte';
   import MessagesModal from '../components/Messaging/MessagesModal.svelte';
-  import { onDestroy } from 'svelte';
 
   export let data;
 
-  let user = null;
   let userRole = null;
   let showAuthModal = false;
   let showCart = false;
   let showMessagesModal = false;
 
-  // Función para cargar datos del usuario
+  // Inicializar store de usuario
+  $: {
+    if (data?.user) {
+      user.set(data.user);
+      userRole = data.user.role;
+    }
+  }
+
+  // Función para cargar datos del usuario y conectar WebSocket
   function loadUserData() {
     if (typeof window !== 'undefined') {
       const userData = localStorage.getItem('user');
-      if (userData) {
+      const token = localStorage.getItem('jwt_token');
+      
+      if (userData && token) {
         try {
-          user = JSON.parse(userData);
-          userRole = user?.role;
-          console.log('🔄 Layout - User data loaded:', { user, userRole });
+          const parsedUser = JSON.parse(userData);
+          user.set(parsedUser);
+          userRole = parsedUser?.role;
+          
+          // CONECTAR WEBSOCKET cuando el usuario está autenticado
+          console.log('🔌 Conectando WebSocket para usuario:', parsedUser.email);
+          webSocketService.connect(token);
+          
         } catch (e) {
           console.error('Error parsing user data:', e);
         }
       } else {
-        user = null;
+        user.set(null);
         userRole = null;
+        // DESCONECTAR WEBSOCKET cuando no hay usuario
+        webSocketService.disconnect();
       }
     }
   }
 
   // Cargar datos iniciales
-  loadUserData();
+  onMount(() => {
+    if (!browser) return;
 
-  // Escuchar cambios en localStorage
-  if (typeof window !== 'undefined') {
+    loadUserData();
+
+    // Escuchar cambios en localStorage
     window.addEventListener('storage', loadUserData);
     
     // Escuchar eventos globales
@@ -54,13 +75,50 @@
     window.addEventListener('showMessages', () => {
       showMessagesModal = true;
     });
+
+    // Escuchar eventos de WebSocket
+    window.addEventListener('newMessage', handleNewMessage);
+    window.addEventListener('newNotification', handleNewNotification);
+  });
+
+  onDestroy(() => {
+    if (!browser) return;
+    // Limpiar event listeners
+    window.removeEventListener('storage', loadUserData);
+    window.removeEventListener('showAuthModal', () => {});
+    window.removeEventListener('showCart', () => {});
+    window.removeEventListener('showMessages', () => {});
+    window.removeEventListener('newMessage', handleNewMessage);
+    window.removeEventListener('newNotification', handleNewNotification);
+    
+    // Desconectar WebSocket
+    webSocketService.disconnect();
+  });
+
+  function handleNewMessage(event) {
+    console.log('📩 Nuevo mensaje recibido en layout:', event.detail);
+    // Aquí puedes mostrar una notificación toast, etc.
+  }
+
+  function handleNewNotification(event) {
+    console.log('🔔 Nueva notificación en layout:', event.detail);
+    // Mostrar notificación al usuario
   }
 
   // Función para manejar cuando un usuario hace login
   function handleUserLoggedIn(event) {
     console.log('🎯 Layout - User logged in event received:', event.detail);
-    user = event.detail.user;
-    userRole = event.detail.user.role;
+    const userData = event.detail.user;
+    user.set(userData);
+    userRole = userData.role;
+    
+    // Conectar WebSocket después del login
+    const token = localStorage.getItem('jwt_token');
+    if (token) {
+      setTimeout(() => {
+        webSocketService.connect(token);
+      }, 1000);
+    }
     
     // Disparar evento para que el Header se actualice
     window.dispatchEvent(new CustomEvent('userAuthChange'));
@@ -97,31 +155,23 @@
   }
 
   function handleLogout() {
-    user = null;
+    user.set(null);
     userRole = null;
     localStorage.removeItem('jwt_token');
     localStorage.removeItem('user');
-    localStorage.removeItem('cart'); // Limpiar carrito al hacer logout
+    localStorage.removeItem('cart');
+    
+    // Desconectar WebSocket al hacer logout
+    webSocketService.disconnect();
     
     // Disparar evento para que el Header se actualice
     window.dispatchEvent(new CustomEvent('userAuthChange'));
     
     goto('/');
   }
-
-  // Cleanup
-  if (typeof window !== 'undefined') {
-    onDestroy(() => {
-      window.removeEventListener('storage', loadUserData);
-      window.removeEventListener('showAuthModal', () => {});
-      window.removeEventListener('showCart', () => {});
-      window.removeEventListener('showMessages', () => {});
-    });
-  }
 </script>
 
 <Header 
-  {user}
   {userRole}
   onOpenAuth={handleOpenAuth} 
   onLogout={handleLogout}
@@ -131,7 +181,7 @@
   <slot {data} />
 </main>
 
-<Footer {user} {userRole} />
+<Footer {userRole} />
 
 {#if showAuthModal}
   <AuthModal 
@@ -152,7 +202,6 @@
   <MessagesModal 
     isOpen={showMessagesModal} 
     onClose={handleCloseMessages}
-    {user}
     {userRole}
   />
 {/if}
