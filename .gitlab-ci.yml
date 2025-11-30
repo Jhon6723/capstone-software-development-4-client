@@ -203,7 +203,7 @@ build_container_image:
     - main
     - dev
 
-# ------------------ PUSH IMAGE TO REGISTRY ---------------------
+# ----------------- PUSH IMAGE TO REGISTRY --------------------
 push_container_image:
   stage: push_image
   image: docker:24.0.5
