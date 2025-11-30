@@ -24,7 +24,7 @@ compile:
   stage: compile
   image: node:$NODE_VERSION
   script:
-    - npm ci
+    - npm install
     - echo "Frontend dependencies installed successfully"
   artifacts:
     paths:
