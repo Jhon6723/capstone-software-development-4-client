@@ -92,9 +92,15 @@ sonarqube_analysis:
   dependencies:
     - coverage
   script:
-    - echo "Running SonarQube analysis (skipping linting due to Svelte compatibility issues)"
-    - npx sonarqube-scanner
-    - echo "SonarQube analysis completed successfully"
+    - |
+      echo "Running SonarQube analysis with group variable..."
+      npx sonarqube-scanner \
+        -Dsonar.projectKey=frontend-svelte-syntax-error \
+        -Dsonar.sources=src \
+        -Dsonar.host.url=$SONAR_URL \
+        -Dsonar.token=$SONAR_TOKEN \
+        -Dsonar.exclusions=node_modules/**,build/**,dist/**,coverage/**
+    - echo "✅ SonarQube analysis completed successfully"
   only:
     - main
     - dev
