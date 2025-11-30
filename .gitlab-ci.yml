@@ -93,13 +93,8 @@ sonarqube_analysis:
     - coverage
   script:
     - |
-      echo "Running SonarQube analysis with group variable..."
-      npx sonarqube-scanner \
-        -Dsonar.projectKey=frontend-svelte-syntax-error \
-        -Dsonar.sources=src \
-        -Dsonar.host.url=$SONAR_URL \
-        -Dsonar.token=$SONAR_TOKEN \
-        -Dsonar.exclusions=node_modules/**,build/**,dist/**,coverage/**
+      echo "Running SonarQube with properties file + CLI token..."
+      npx sonarqube-scanner -Dsonar.token=$SONAR_TOKEN
     - echo "✅ SonarQube analysis completed successfully"
   only:
     - main
