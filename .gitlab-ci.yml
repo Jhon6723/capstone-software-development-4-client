@@ -94,7 +94,12 @@ sonarqube_analysis:
   script:
     - |
       echo "Running SonarQube with properties file + CLI token..."
-      npx sonarqube-scanner -Dsonar.token=$SONAR_TOKEN
+      npx sonarqube-scanner \
+      -Dsonar.projectKey=frontend-svelte-syntax-error \
+      -Dsonar.sources=. \
+      -Dsonar.host.url=$SONAR_URL \
+      -Dsonar.login=$SONAR_TOKEN
+
     - echo "✅ SonarQube analysis completed successfully"
   only:
     - main
