@@ -109,34 +109,33 @@ sonarqube_analysis:
 # ------------------ QUALITY GATE CHECK ---------------------
 quality_gate_check:
   stage: quality-gate
-  image: curlimages/curl:latest
+  image: alpine:3.20
   dependencies: []
   before_script:
-    - apk add --no-cache jq
+    - apk add --no-cache curl jq
   script:
     - |
       echo "Checking SonarQube Quality Gate status..."
+
       # Esperar a que el análisis se complete
       sleep 45
       
-      # Verificar status del Quality Gate
       response=$(curl -s -u "$SONAR_TOKEN:" "$SONAR_URL/api/qualitygates/project_status?projectKey=frontend-svelte-syntax-error")
       echo "Raw response: $response"
       
-      status=$(echo $response | jq -r '.projectStatus.status // "ERROR"')
+      status=$(echo "$response" | jq -r '.projectStatus.status // "ERROR"')
       
       if [ "$status" = "OK" ]; then
         echo "✅ Quality Gate PASSED - Status: $status"
       elif [ "$status" = "ERROR" ]; then
         echo "❌ Quality Gate FAILED - Status: $status"
         
-        # Mostrar detalles del error
-        conditions=$(echo $response | jq -r '.projectStatus.conditions[] | "\(.metricKey): \(.status)"')
+        conditions=$(echo "$response" | jq -r '.projectStatus.conditions[] | "\(.metricKey): \(.status)"')
         echo "Failed conditions:"
         echo "$conditions"
         exit 1
       else
-        echo "⚠️ Quality Gate status: $status - Analysis might still be running"
+        echo "⚠️ Quality Gate status: $status - Analysis may still be running"
         exit 1
       fi
   only:
