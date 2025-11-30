@@ -30,29 +30,55 @@
   function loadUserData() {
     if (typeof window !== 'undefined') {
       const userData = localStorage.getItem('user');
-      const token = localStorage.getItem('jwt_token');
+      const jwtToken = localStorage.getItem('jwt_token'); // 👈 CORREGIDO: era 'token'
       
-      if (userData && token) {
+      console.log('🔍 DEBUG - Tokens en localStorage:', {
+        userData: userData,
+        jwtToken: jwtToken, // 👈 CORREGIDO: era 'jwtToken'
+        jwtTokenLength: jwtToken?.length,
+        jwtTokenFirst50: jwtToken?.substring(0, 50),
+        allStorageKeys: Object.keys(localStorage).filter(key => 
+          key.includes('token') || key.includes('auth') || key.includes('user') || key.includes('firebase')
+        )
+      });
+
+      // Verificar estructura del token
+      if (jwtToken) {
+        try {
+          const tokenParts = jwtToken.split('.');
+          console.log('🔐 Análisis del token:', {
+            partsCount: tokenParts.length,
+            looksLikeJWT: tokenParts.length === 3,
+            header: tokenParts[0] ? JSON.parse(atob(tokenParts[0])) : 'invalid',
+            payload: tokenParts[1] ? JSON.parse(atob(tokenParts[1])) : 'invalid'
+          });
+        } catch (e) {
+          console.log('❌ Token no es un JWT válido:', e.message);
+        }
+      }
+
+      if (userData && jwtToken) {
         try {
           const parsedUser = JSON.parse(userData);
+          console.log('👤 Usuario del localStorage:', parsedUser);
+          
           user.set(parsedUser);
           userRole = parsedUser?.role;
           
-          // CONECTAR WEBSOCKET cuando el usuario está autenticado
-          console.log('🔌 Conectando WebSocket para usuario:', parsedUser.email);
-          webSocketService.connect(token);
+          console.log('🔌 Conectando WebSocket con token...');
+          webSocketService.connect(jwtToken);
           
         } catch (e) {
           console.error('Error parsing user data:', e);
         }
       } else {
+        console.log('⚠️ No hay userData o jwtToken en localStorage');
         user.set(null);
         userRole = null;
-        // DESCONECTAR WEBSOCKET cuando no hay usuario
         webSocketService.disconnect();
       }
     }
-  }
+  } // 👈 CORREGIDO: esta llave estaba mal ubicada
 
   // Cargar datos iniciales
   onMount(() => {
