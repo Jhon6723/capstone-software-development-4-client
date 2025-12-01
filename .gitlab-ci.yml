@@ -228,3 +228,4 @@ push_container_image:
     - echo "Frontend container images pushed successfully!"
   only:
     - main
+    - dev
