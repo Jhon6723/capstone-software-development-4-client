@@ -10,9 +10,7 @@ WORKDIR /app
 
 # Copy package files for dependency installation
 COPY package.json package-lock.json* ./
-
-# Install dependencies (including dev dependencies for building)
-RUN npm ci --only=production=false
+RUN npm install
 
 # Copy source code
 COPY . .
@@ -39,7 +37,6 @@ WORKDIR /app
 COPY --from=builder --chown=sveltekit:nodejs /app/build build/
 COPY --from=builder --chown=sveltekit:nodejs /app/node_modules node_modules/
 COPY --from=builder --chown=sveltekit:nodejs /app/package.json .
-COPY --from=builder --chown=sveltekit:nodejs /app/static static/
 
 # Switch to non-root user
 USER sveltekit
@@ -49,10 +46,11 @@ EXPOSE 3000
 
 # Set environment to production
 ENV NODE_ENV=production
+ENV PORT=3000
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD node --version || exit 1
+# Health check - verifica que el servidor responda
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3000 || exit 1
 
 # Start the application
 CMD ["node", "build"]
