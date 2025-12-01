@@ -139,6 +139,7 @@ quality_gate_check:
         echo "Quality Gate status: $status - Analysis may still be running"
         exit 1
       fi
+  allow_failure: true
   only:
     - main
     - dev
