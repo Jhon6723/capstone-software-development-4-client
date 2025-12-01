@@ -190,7 +190,7 @@ build_container_image:
       echo "NEW_VERSION=$NEW_VERSION" > version.env
   script:
     - echo "Building Frontend Docker image..."
-    - docker build -t wasi-frontend:$NEW_VERSION -t wasi-frontend:$CI_COMMIT_SHORT_SHA .
+    - docker build -t wasi-frontend:$NEW_VERSION .
     - docker save wasi-frontend:$NEW_VERSION -o image.tar
   artifacts:
     paths:
@@ -199,6 +199,7 @@ build_container_image:
       dotenv: version.env
     expire_in: 1 hour
   dependencies:
+    - compile
     - quality_gate_check
   only:
     - main
