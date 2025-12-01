@@ -220,12 +220,12 @@ push_container_image:
     - docker load -i image.tar
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin $CI_REGISTRY
   script:
-    - docker tag wasi-frontend:$NEW_VERSION $CI_REGISTRY_IMAGE/frontend:$NEW_VERSION
-    - docker tag wasi-frontend:$NEW_VERSION $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHORT_SHA
-    - docker tag wasi-frontend:$NEW_VERSION $CI_REGISTRY_IMAGE/frontend:latest
-    - docker push $CI_REGISTRY_IMAGE/frontend:$NEW_VERSION
-    - docker push $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHORT_SHA
-    - docker push $CI_REGISTRY_IMAGE/frontend:latest
+    - docker tag wasi-frontend:$NEW_VERSION $CI_REGISTRY_IMAGE_FE/frontend:$NEW_VERSION
+    - docker tag wasi-frontend:$NEW_VERSION $CI_REGISTRY_IMAGE_FE/frontend:$CI_COMMIT_SHORT_SHA
+    - docker tag wasi-frontend:$NEW_VERSION $CI_REGISTRY_IMAGE_FE/frontend:latest
+    - docker push $CI_REGISTRY_IMAGE_FE/frontend:$NEW_VERSION
+    - docker push $CI_REGISTRY_IMAGE_FE/frontend:$CI_COMMIT_SHORT_SHA
+    - docker push $CI_REGISTRY_IMAGE_FE/frontend:latest
     - echo "Frontend container images pushed successfully!"
   only:
     - main
