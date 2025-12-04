@@ -14,7 +14,7 @@ variables:
   SONAR_TOKEN: "$SONAR_TOKEN"
 
 cache:
-  key: ${CI_COMMIT_REF_SLUG}
+  key: "frontend-cache"
   paths:
     - node_modules/
     - .npm/
@@ -41,7 +41,6 @@ build:
   image: node:$NODE_VERSION
   before_script:
     - npm install
-    - npx svelte-kit sync
   script:
     - npm run build
   artifacts:
