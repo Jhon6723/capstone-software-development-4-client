@@ -39,15 +39,15 @@ compile:
 build:
   stage: build
   image: node:$NODE_VERSION
+  before_script:
+    - npm ci
+    - npx svelte-kit sync
   script:
     - npm run build
-    - echo "Frontend build completed"
   artifacts:
     paths:
       - build/
     expire_in: 1 hour
-  dependencies:
-    - compile
   only:
     - main
     - dev
