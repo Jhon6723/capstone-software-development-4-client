@@ -14,7 +14,7 @@ variables:
   SONAR_TOKEN: "$SONAR_TOKEN"
 
 cache:
-  key: "frontend-cache"
+  key: ${CI_COMMIT_REF_SLUG}
   paths:
     - node_modules/
     - .npm/
@@ -39,16 +39,15 @@ compile:
 build:
   stage: build
   image: node:$NODE_VERSION
-  before_script:
-    - sed -i 's/vite build/svelte-kit build/' package.json
-    - npm install
-    - npx svelte-kit sync
   script:
     - npm run build
+    - echo "Frontend build completed"
   artifacts:
     paths:
       - build/
     expire_in: 1 hour
+  dependencies:
+    - compile
   only:
     - main
     - dev
