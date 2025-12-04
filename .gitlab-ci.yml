@@ -40,7 +40,7 @@ build:
   stage: build
   image: node:$NODE_VERSION
   before_script:
-    - npm ci
+    - npm install
     - npx svelte-kit sync
   script:
     - npm run build
